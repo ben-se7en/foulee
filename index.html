@@ -1,0 +1,1583 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1D4ED8">
+<title>Foulée</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<style>
+/* Layout: one column training log; sticky top bar with sections, activity page = stats strip, map, stacked synced charts, then tables. */
+:root {
+  --bg: #F1F4F5;
+  --surface: #FFFFFF;
+  --sunk: #E7ECEE;
+  --ink: #111B22;
+  --muted: #5A6872;
+  --line: #D8DFE3;
+  --accent: #1D4ED8;
+  --accent-ink: #FFFFFF;
+  --hr: #D33A48;
+  --ele: #6A7F2C;
+  --good: #1E8C5A;
+  --warn: #C27C0E;
+  --z1: #93A3AE; --z2: #3A86C8; --z3: #2E9E6A; --z4: #E0961A; --z5: #D33A48;
+  --map-bg: #E4EAEC; --map-grid: #D2DBDF;
+  --f-display: "Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --f-text: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0D1216; --surface: #151C22; --sunk: #1B242B; --ink: #E6ECEF; --muted: #92A0AA; --line: #26313A;
+  --accent: #7C9BFF; --accent-ink: #0D1216; --hr: #FF6F7C; --ele: #A9BE63; --good: #4CC48A; --warn: #F0B144;
+  --z1: #6F7F8A; --z2: #5AA2E0; --z3: #45B985; --z4: #F0A93A; --z5: #FF6F7C;
+  --map-bg: #182128; --map-grid: #222D35; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0D1216; --surface: #151C22; --sunk: #1B242B; --ink: #E6ECEF; --muted: #92A0AA; --line: #26313A;
+  --accent: #7C9BFF; --accent-ink: #0D1216; --hr: #FF6F7C; --ele: #A9BE63; --good: #4CC48A; --warn: #F0B144;
+  --z1: #6F7F8A; --z2: #5AA2E0; --z3: #45B985; --z4: #F0A93A; --z5: #FF6F7C;
+  --map-bg: #182128; --map-grid: #222D35; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-text); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-in, .wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.top-in { display: flex; align-items: center; gap: 16px; padding-block: 10px; flex-wrap: wrap; }
+.brand { font-family: var(--f-display); font-weight: 700; font-size: 24px; letter-spacing: .01em; display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); }
+.brand svg { color: var(--accent); }
+nav.tabs { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+nav.tabs a { padding: 6px 10px; border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 500; white-space: nowrap; }
+nav.tabs a[aria-current="page"] { color: var(--ink); background: var(--sunk); }
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+.btn:hover { border-color: var(--muted); }
+.top .btn.primary { margin-left: auto; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.danger { color: var(--hr); }
+.btn.small { padding: 4px 9px; font-size: 13px; }
+
+main.wrap { padding-block: 20px 64px; display: flex; flex-direction: column; gap: 20px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; margin: 0; line-height: 1.1; }
+h1 { font-size: 30px; }
+h2 { font-size: 20px; }
+.label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.muted { color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; min-width: 0; }
+.panel > h2 { margin-bottom: 12px; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.spacer { flex: 1; }
+
+.banner { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--sunk); border: 1px dashed var(--muted); border-radius: var(--r); padding: 12px 14px; }
+.banner p { margin: 0; flex: 1; min-width: 220px; }
+.drop-hint { position: fixed; inset: 0; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 3px dashed var(--accent); z-index: 50; display: grid; place-items: center; font-family: var(--f-display); font-size: 28px; color: var(--accent); pointer-events: none; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; z-index: 60; max-width: min(560px, calc(100vw - 32px)); box-shadow: 0 6px 24px rgba(0,0,0,.2); }
+
+/* Stats */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.stat { background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.stat b { font-family: var(--f-display); font-weight: 600; font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; }
+.stats[style] { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+@media (max-width: 900px) { .stats[style] { grid-template-columns: repeat(var(--cols2), minmax(0, 1fr)); } }
+@media (max-width: 560px) { .stats[style] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stats[style] .stat:last-child:nth-child(odd) { grid-column: span 2; } }
+.stat b small { font-size: 15px; color: var(--muted); font-weight: 500; margin-left: 2px; }
+.stat .est { font-size: 11px; color: var(--warn); }
+
+/* Activity list */
+.week { display: flex; flex-direction: column; gap: 6px; }
+.week-h { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 0 2px; }
+.week-h h3 { font-size: 16px; }
+.acts { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.act { display: grid; grid-template-columns: 36px minmax(0, 1fr) repeat(4, 86px); gap: 12px; align-items: center; padding: 10px 14px; text-decoration: none; color: inherit; border-top: 1px solid var(--line); }
+.act:first-child { border-top: 0; }
+.act:hover { background: var(--sunk); }
+.act .t { min-width: 0; }
+.act .t strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.act .t span { font-size: 13px; color: var(--muted); }
+.act .v { text-align: right; font-variant-numeric: tabular-nums; }
+.act .v small { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.sport-ico { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; background: var(--sunk); color: var(--ink); }
+.sport-ico.run { color: var(--accent); } .sport-ico.swim { color: var(--z2); } .sport-ico.hike { color: var(--ele); } .sport-ico.surf { color: var(--good); }
+@media (max-width: 640px) {
+  nav.tabs { order: 3; flex-basis: 100%; }
+  .title-input { font-size: 23px; }
+  .act { grid-template-columns: 36px minmax(0, 1fr) 76px 64px; }
+  .act .v.opt { display: none; }
+}
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 11px; cursor: pointer; font-size: 13.5px; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.pill { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--sunk); color: var(--muted); vertical-align: middle; }
+.pill.pr { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+
+/* Activity detail */
+.head { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.head .ttl { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 4px; }
+.title-input { font-family: var(--f-display); font-size: 30px; font-weight: 600; border: 1px solid transparent; background: transparent; padding: 0 4px; margin-left: -5px; border-radius: 6px; width: 100%; }
+.title-input:hover { border-color: var(--line); }
+.title-input:focus { border-color: var(--accent); outline: none; background: var(--surface); }
+.map-wrap { position: relative; background: var(--map-bg); border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); }
+.map-wrap svg { display: block; width: 100%; height: auto; }
+.map-note { position: absolute; right: 8px; bottom: 6px; font-size: 11.5px; color: var(--muted); background: color-mix(in srgb, var(--surface) 80%, transparent); padding: 2px 6px; border-radius: 4px; }
+.map-note a { color: inherit; }
+.charts { display: flex; flex-direction: column; gap: 4px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.chart { position: relative; }
+.chart .ch-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 6px 0 0; }
+.chart .ch-h .val { font-family: var(--f-display); font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart svg text { fill: var(--muted); font-size: 11px; font-family: var(--f-text); font-variant-numeric: tabular-nums; }
+.readout { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); min-height: 20px; }
+.readout b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--surface); padding: 4px 10px; cursor: pointer; font-size: 13px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 20px; }
+
+.zones { display: flex; flex-direction: column; gap: 8px; }
+.zone { display: grid; grid-template-columns: 34px minmax(0, 1fr) 64px 44px; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+.zone .bar { height: 14px; background: var(--sunk); border-radius: 4px; overflow: hidden; }
+.zone .bar i { display: block; height: 100%; border-radius: 4px; }
+.zone .zn { font-family: var(--f-display); font-weight: 600; }
+.zone .r { text-align: right; }
+.zone .range { font-size: 12px; color: var(--muted); }
+
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.r, th.r { text-align: right; }
+.splitbar { height: 8px; border-radius: 3px; background: var(--accent); opacity: .75; min-width: 2px; }
+td a { color: var(--accent); text-decoration: none; }
+
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field input, .field select { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 8px 10px; }
+.field .hint { font-size: 12.5px; color: var(--muted); }
+.prose { max-width: 66ch; }
+.prose p { margin: 0 0 8px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.confirm { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.empty { padding: 28px; text-align: center; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .act, .btn, .chip { transition: background-color .12s, border-color .12s; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#seances" aria-label="Foulée, accueil">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M3 19c4 0 5-12 10-12s5 8 10 8" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="23" cy="15" r="2.5" fill="currentColor"/></svg>
+      Foulée
+    </a>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#seances" data-tab="seances">Séances</a>
+      <a href="#forme" data-tab="forme">Forme</a>
+      <a href="#records" data-tab="records">Records</a>
+      <a href="#reglages" data-tab="reglages">Réglages</a>
+    </nav>
+    <label class="btn primary" for="file-in">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v9M4 7l4 4 4-4M2 14h12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Importer
+    </label>
+    <input id="file-in" type="file" multiple accept=".fit,.gpx,.tcx,.zip,.gz" hidden>
+  </div>
+</header>
+<main class="wrap" id="view"></main>
+<div class="drop-hint" id="drop-hint" hidden>Déposez vos fichiers .FIT, .GPX ou .TCX</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script type="module">
+// ===================================================================
+// Foulée : analyse locale de séances (.FIT, .GPX, .TCX)
+// ===================================================================
+const SEED_FIT = ''; // optional: base64 .FIT loaded once into an empty browser
+const FITSDK_URL = 'https://cdn.jsdelivr.net/npm/@garmin/fitsdk@21.221.0/+esm';
+
+// ---------- Sports ----------
+const SPORTS = {
+  run:   { label: 'Course', paceUnit: 'km', moving: 0.9, loadPerMin: 1.1 },
+  hike:  { label: 'Randonnée', paceUnit: 'km', moving: 0.3, loadPerMin: 0.7 },
+  walk:  { label: 'Marche', paceUnit: 'km', moving: 0.3, loadPerMin: 0.4 },
+  swim:  { label: 'Natation', paceUnit: '100m', moving: 0.15, loadPerMin: 1.0 },
+  surf:  { label: 'Surf', paceUnit: 'speed', moving: 0.0, loadPerMin: 0.8 },
+  ride:  { label: 'Vélo', paceUnit: 'speed', moving: 1.0, loadPerMin: 0.9 },
+  other: { label: 'Activité', paceUnit: 'speed', moving: 0.3, loadPerMin: 0.7 },
+};
+const SPORT_ICONS = {
+  run: '<path d="M13 4.5a1.8 1.8 0 1 1 0 .01M9 20l2.5-5 2.5 2V21M7 12l3-3.5 3 1 2 3h3M10.5 8.5 9 14" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  swim: '<path d="M3 17c2 0 2-1.5 4.5-1.5S9.5 17 12 17s2.5-1.5 4.5-1.5S19 17 21 17M3 20.5c2 0 2-1.5 4.5-1.5S9.5 20.5 12 20.5s2.5-1.5 4.5-1.5S19 20.5 21 20.5M8 13l3-4 3 2 3-3M16.5 5.5a1.6 1.6 0 1 1 0 .01" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  hike: '<path d="M3 20 9 9l4 6 3-4 5 9zM12 4.5a1.6 1.6 0 1 1 0 .01" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/>',
+  walk: '<path d="M12 4.5a1.6 1.6 0 1 1 0 .01M10 20l1.5-6 2.5 2.5V20M9 11l2.5-2.5 2.5 3 2.5 1" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  surf: '<path d="M3 16c3-6 8-9 14-9-3 2-4 4-3 7 1 2 3 3 7 2-4 4-12 4-18 0z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/>',
+  ride: '<circle cx="6" cy="16" r="3.5" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="18" cy="16" r="3.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M6 16l4-7h5l3 7M10 9l2 7h-1M14 6h2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  other: '<circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M12 8v4l3 2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>',
+};
+function sportIcon(s) { return `<span class="sport-ico ${s}" title="${SPORTS[s].label}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${SPORT_ICONS[s] || SPORT_ICONS.other}</svg></span>`; }
+
+function sportFromText(txt) {
+  const s = String(txt || '').toLowerCase();
+  if (/trail|run|course|jog|^1$/.test(s)) return 'run';
+  if (/swim|natation|nage|^5$/.test(s)) return 'swim';
+  if (/hik|rando|mountaineer|alpin|^17$|^16$/.test(s)) return 'hike';
+  if (/walk|marche|^11$/.test(s)) return 'walk';
+  if (/surf|^38$/.test(s)) return 'surf';
+  if (/bik|cycl|ride|velo|vélo|^2$/.test(s)) return 'ride';
+  return 'other';
+}
+
+// ---------- Formatting ----------
+const fmtInt = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+const fmt1 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fmt2 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pad = n => String(n).padStart(2, '0');
+function fmtDur(sec, withSec = true) {
+  if (sec == null || !isFinite(sec)) return '–';
+  sec = Math.round(sec);
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  if (h) return withSec ? `${h}:${pad(m)}:${pad(s)}` : `${h} h ${pad(m)}`;
+  return `${m}:${pad(s)}`;
+}
+function fmtPaceSec(sec) { if (sec == null || !isFinite(sec) || sec <= 0) return '–'; sec = Math.round(sec); return `${Math.floor(sec / 60)}:${pad(sec % 60)}`; }
+function fmtKm(m) { if (m == null) return '–'; const km = m / 1000; return km >= 100 ? fmtInt.format(km) : km >= 10 ? fmt1.format(km) : fmt2.format(km); }
+// pace or speed for a sport, from m/s
+function paceOf(sport, v) {
+  const u = SPORTS[sport].paceUnit;
+  if (!v || v <= 0) return { val: '–', unit: u === 'speed' ? 'km/h' : (u === '100m' ? '/100 m' : '/km') };
+  if (u === 'km') return { val: fmtPaceSec(1000 / v), unit: '/km' };
+  if (u === '100m') return { val: fmtPaceSec(100 / v), unit: '/100 m' };
+  return { val: fmt1.format(v * 3.6), unit: 'km/h' };
+}
+const dateFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const shortDate = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+const dayMonth = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function defaultName(sport, startMs) {
+  const h = new Date(startMs).getHours();
+  const part = h < 5 ? 'de nuit' : h < 11 ? 'du matin' : h < 14 ? 'du midi' : h < 18 ? "de l'après-midi" : h < 22 ? 'du soir' : 'de nuit';
+  const base = { run: 'Course', hike: 'Randonnée', walk: 'Marche', swim: 'Natation', surf: 'Session de surf', ride: 'Sortie vélo', other: 'Activité' }[sport];
+  return `${base} ${part}`;
+}
+
+// ---------- Geometry ----------
+const R_EARTH = 6371008.8;
+function haversine(lat1, lon1, lat2, lon2) {
+  const toR = Math.PI / 180;
+  const dLat = (lat2 - lat1) * toR, dLon = (lon2 - lon1) * toR;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * toR) * Math.cos(lat2 * toR) * Math.sin(dLon / 2) ** 2;
+  return 2 * R_EARTH * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+// ===================================================================
+// Parsers -> raw activity { sport, start, name?, pts:[{ts,lat,lon,ele,hr,dist,cad}], session?, lengths? }
+// ===================================================================
+function childEl(el, name) { if (!el) return null; for (const c of el.children) if (c.localName === name) return c; return null; }
+function childText(el, name) { const c = childEl(el, name); return c ? c.textContent.trim() : null; }
+function numOrNull(x) { if (x == null || x === '') return null; const n = Number(x); return isFinite(n) ? n : null; }
+function descText(el, name) { const c = el.getElementsByTagNameNS('*', name)[0]; return c ? c.textContent.trim() : null; }
+
+function parseGPX(text) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('XML illisible');
+  const trk = doc.getElementsByTagNameNS('*', 'trk')[0];
+  const name = (trk && childText(trk, 'name')) || descText(doc.documentElement, 'name');
+  const type = trk && childText(trk, 'type');
+  const pts = [];
+  for (const p of doc.getElementsByTagNameNS('*', 'trkpt')) {
+    const time = childText(p, 'time');
+    if (!time) continue;
+    const ts = Date.parse(time);
+    if (!isFinite(ts)) continue;
+    const ext = childEl(p, 'extensions');
+    pts.push({
+      ts, lat: numOrNull(p.getAttribute('lat')), lon: numOrNull(p.getAttribute('lon')),
+      ele: numOrNull(childText(p, 'ele')),
+      hr: ext ? numOrNull(descText(ext, 'hr') ?? descText(ext, 'heartrate')) : null,
+      cad: ext ? numOrNull(descText(ext, 'cad') ?? descText(ext, 'cadence')) : null,
+      dist: null,
+    });
+  }
+  if (!pts.length) throw new Error('aucun point horodaté dans le fichier');
+  const creator = doc.documentElement.getAttribute('creator') || '';
+  return { sport: sportFromText(type || name || ''), name, pts, device: creator };
+}
+
+function parseTCX(text) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('XML illisible');
+  const act = doc.getElementsByTagNameNS('*', 'Activity')[0];
+  const sportAttr = act ? act.getAttribute('Sport') : '';
+  const notes = act ? childText(act, 'Notes') : null;
+  const pts = [];
+  for (const tp of doc.getElementsByTagNameNS('*', 'Trackpoint')) {
+    const time = childText(tp, 'Time'); if (!time) continue;
+    const ts = Date.parse(time); if (!isFinite(ts)) continue;
+    const pos = childEl(tp, 'Position');
+    const hrEl = childEl(tp, 'HeartRateBpm');
+    const ext = childEl(tp, 'Extensions');
+    pts.push({
+      ts,
+      lat: pos ? numOrNull(childText(pos, 'LatitudeDegrees')) : null,
+      lon: pos ? numOrNull(childText(pos, 'LongitudeDegrees')) : null,
+      ele: numOrNull(childText(tp, 'AltitudeMeters')),
+      dist: numOrNull(childText(tp, 'DistanceMeters')),
+      hr: hrEl ? numOrNull(childText(hrEl, 'Value')) : null,
+      cad: numOrNull(childText(tp, 'Cadence') ?? (ext ? descText(ext, 'RunCadence') : null)),
+    });
+  }
+  if (!pts.length) throw new Error('aucun point horodaté dans le fichier');
+  const creator = act ? childEl(act, 'Creator') : null;
+  return { sport: sportFromText(sportAttr === 'Other' ? (notes || '') : sportAttr), name: null, pts, device: creator ? childText(creator, 'Name') : '' };
+}
+
+let fitSdkPromise = null;
+function loadFitSdk() {
+  if (!fitSdkPromise) fitSdkPromise = import(FITSDK_URL).catch(e => { fitSdkPromise = null; throw new Error("le lecteur FIT n'a pas pu être chargé (connexion ?)"); });
+  return fitSdkPromise;
+}
+async function parseFIT(bytes) {
+  const { Decoder, Stream } = await loadFitSdk();
+  const stream = Stream.fromByteArray(bytes);
+  if (!Decoder.isFIT(stream)) throw new Error("ce n'est pas un fichier FIT");
+  const decoder = new Decoder(stream);
+  const { messages, errors } = decoder.read({ applyScaleAndOffset: true, expandSubFields: true, expandComponents: true, convertTypesToStrings: true, convertDateTimesToDates: true, includeUnknownData: false, mergeHeartRates: true });
+  const recs = messages.recordMesgs || [];
+  const ses = (messages.sessionMesgs || [])[0] || {};
+  const sportMsg = (messages.sportMesgs || [])[0] || {};
+  const fileId = (messages.fileIdMesgs || [])[0] || {};
+  const SC = 180 / 2 ** 31;
+  const pts = [];
+  for (const r of recs) {
+    if (!r.timestamp) continue;
+    const lat = r.positionLat != null ? r.positionLat * SC : null;
+    const lon = r.positionLong != null ? r.positionLong * SC : null;
+    pts.push({
+      ts: +r.timestamp,
+      lat: (lat != null && Math.abs(lat) <= 90 && !(lat === 0 && lon === 0)) ? lat : null,
+      lon: (lon != null && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0)) ? lon : null,
+      ele: r.enhancedAltitude ?? r.altitude ?? null,
+      hr: r.heartRate ?? null,
+      dist: r.distance ?? null,
+      cad: r.cadence ?? null,
+    });
+  }
+  const sportRaw = ses.sport ?? sportMsg.sport ?? '';
+  let sport = sportFromText(sportRaw);
+  if (sport === 'other' && /surf/i.test(String(ses.subSport || sportMsg.subSport || sportMsg.name || ''))) sport = 'surf';
+  const lengths = (messages.lengthMesgs || []).map(l => ({
+    ts: l.startTime ? +l.startTime : null, dur: l.totalTimerTime ?? l.totalElapsedTime ?? null,
+    strokes: l.totalStrokes ?? null, active: l.lengthType !== 'idle', stroke: l.swimStroke ?? null,
+  })).filter(l => l.ts);
+  if (!pts.length && !lengths.length) throw new Error(errors && errors.length ? 'fichier FIT abîmé' : "pas d'enregistrement dans ce fichier FIT");
+  const session = {
+    start: ses.startTime ? +ses.startTime : null,
+    elapsed: ses.totalElapsedTime ?? null, timer: ses.totalTimerTime ?? null,
+    distance: ses.totalDistance ?? null, ascent: ses.totalAscent ?? null, descent: ses.totalDescent ?? null,
+    avgHr: ses.avgHeartRate ?? null, maxHr: ses.maxHeartRate ?? null,
+    poolLength: ses.poolLength ?? null, subSport: ses.subSport ?? null,
+  };
+  const dev = fileId.productName || [fileId.manufacturer, fileId.garminProduct || fileId.product].filter(x => x != null && typeof x === 'string').join(' ');
+  return { sport, name: null, pts, session, lengths, device: dev };
+}
+
+// ---------- Containers (zip / gzip) ----------
+async function inflate(bytes, format) {
+  const ds = new DecompressionStream(format);
+  const out = new Response(new Blob([bytes]).stream().pipeThrough(ds));
+  return new Uint8Array(await out.arrayBuffer());
+}
+async function unzip(bytes) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) { if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; } }
+  if (eocd < 0) throw new Error('archive zip illisible');
+  const count = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const files = [];
+  for (let k = 0; k < count; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    const loff = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nlen));
+    p += 46 + nlen + xlen + clen;
+    if (name.endsWith('/')) continue;
+    const lnlen = dv.getUint16(loff + 26, true), lxlen = dv.getUint16(loff + 28, true);
+    const start = loff + 30 + lnlen + lxlen;
+    const raw = bytes.subarray(start, start + csize);
+    files.push({ name, get: async () => method === 0 ? raw : method === 8 ? inflate(raw, 'deflate-raw') : Promise.reject(new Error('compression zip non gérée')) });
+  }
+  return files;
+}
+
+// Returns array of {name, raw|error}
+async function readAny(name, bytes, depth = 0) {
+  const lower = name.toLowerCase();
+  try {
+    if (lower.endsWith('.zip')) {
+      if (depth > 2) return [];
+      const entries = await unzip(bytes);
+      const out = [];
+      for (const e of entries) {
+        if (!/\.(fit|gpx|tcx|zip|gz)$/i.test(e.name)) continue;
+        out.push(...await readAny(e.name.split('/').pop(), await e.get(), depth + 1));
+      }
+      if (!out.length) return [{ name, error: 'aucune séance dans l’archive' }];
+      return out;
+    }
+    if (lower.endsWith('.gz')) return readAny(name.slice(0, -3), await inflate(bytes, 'gzip'), depth + 1);
+    if (lower.endsWith('.fit')) return [{ name, raw: await parseFIT(bytes) }];
+    const text = new TextDecoder().decode(bytes);
+    if (lower.endsWith('.gpx')) return [{ name, raw: parseGPX(text) }];
+    if (lower.endsWith('.tcx')) return [{ name, raw: parseTCX(text.trim()) }];
+    return [{ name, error: 'format non pris en charge' }];
+  } catch (e) {
+    return [{ name, error: e.message || String(e) }];
+  }
+}
+
+// ===================================================================
+// Normalize raw -> stored activity with column streams
+// ===================================================================
+function normalize(raw, fileName, format) {
+  let pts = raw.pts.filter(p => isFinite(p.ts)).sort((a, b) => a.ts - b.ts);
+  // drop duplicate timestamps
+  pts = pts.filter((p, i) => i === 0 || p.ts !== pts[i - 1].ts);
+  const start = raw.session?.start ?? (pts[0] ? pts[0].ts : raw.lengths?.[0]?.ts);
+  const n = pts.length;
+  const s = { t: new Array(n), lat: new Array(n), lon: new Array(n), ele: new Array(n), hr: new Array(n), dist: new Array(n), cad: new Array(n) };
+  for (let i = 0; i < n; i++) {
+    const p = pts[i];
+    s.t[i] = (p.ts - start) / 1000;
+    s.lat[i] = p.lat; s.lon[i] = p.lon; s.ele[i] = p.ele; s.hr[i] = p.hr > 20 && p.hr < 250 ? p.hr : null; s.dist[i] = p.dist; s.cad[i] = p.cad;
+  }
+  // fill short heart-rate dropouts (some watches skip HR on many records)
+  { let lastHr = null, lastT = -1e9;
+    for (let i = 0; i < n; i++) {
+      if (s.hr[i] != null) { lastHr = s.hr[i]; lastT = s.t[i]; }
+      else if (lastHr != null && s.t[i] - lastT <= 15) s.hr[i] = lastHr;
+    } }
+  // distance: device distance if present on most points, else from GPS
+  const withDist = s.dist.filter(d => d != null).length;
+  const withGps = s.lat.filter(d => d != null).length;
+  if (withDist < n * 0.5 && withGps > 1) {
+    let acc = 0, pl = null, po = null;
+    for (let i = 0; i < n; i++) {
+      if (s.lat[i] != null && s.lon[i] != null) {
+        if (pl != null) acc += haversine(pl, po, s.lat[i], s.lon[i]);
+        pl = s.lat[i]; po = s.lon[i];
+      }
+      s.dist[i] = acc;
+    }
+  } else if (withDist) {
+    let last = 0;
+    for (let i = 0; i < n; i++) { if (s.dist[i] == null || s.dist[i] < last) s.dist[i] = last; else last = s.dist[i]; }
+  } else {
+    for (let i = 0; i < n; i++) s.dist[i] = null;
+  }
+  const sport = raw.sport || 'other';
+  return {
+    id: 'a' + Math.round(start) + '-' + sport,
+    sport, start, name: (raw.name && !/^(suuntoapp-|activity_?\d|\d{4}-\d{2}-\d{2}[T_ -])/i.test(raw.name.trim())) ? raw.name.trim() : defaultName(sport, start),
+    file: fileName, format, device: raw.device || '',
+    importedAt: Date.now(),
+    session: raw.session || null,
+    lengths: raw.lengths && raw.lengths.length ? raw.lengths.map(l => ({ ...l, t: (l.ts - start) / 1000 })) : null,
+    s,
+  };
+}
+
+// ===================================================================
+// Analysis
+// ===================================================================
+function smoothSpeed(t, dist, halfWin) {
+  const n = t.length, v = new Array(n).fill(null);
+  if (!dist || dist[0] == null) return v;
+  let lo = 0, hi = 0;
+  for (let i = 0; i < n; i++) {
+    while (lo < i && t[i] - t[lo] > halfWin) lo++;
+    if (hi < i) hi = i;
+    while (hi < n - 1 && t[hi + 1] - t[i] <= halfWin) hi++;
+    const dt = t[hi] - t[lo];
+    v[i] = dt > 0 ? (dist[hi] - dist[lo]) / dt : null;
+  }
+  return v;
+}
+function smoothArr(a, k) {
+  const n = a.length, out = new Array(n).fill(null);
+  for (let i = 0; i < n; i++) {
+    let sum = 0, c = 0;
+    for (let j = Math.max(0, i - k); j <= Math.min(n - 1, i + k); j++) if (a[j] != null) { sum += a[j]; c++; }
+    out[i] = c ? sum / c : null;
+  }
+  return out;
+}
+function climb(ele) {
+  let up = 0, down = 0, ref = null;
+  const TH = 3;
+  for (const e of ele) {
+    if (e == null) continue;
+    if (ref == null) { ref = e; continue; }
+    if (e - ref >= TH) { up += e - ref; ref = e; }
+    else if (ref - e >= TH) { down += ref - e; ref = e; }
+  }
+  return { up, down };
+}
+const EFFORTS = [
+  { d: 400, label: '400 m' }, { d: 1000, label: '1 km' }, { d: 1609.344, label: '1 mile' },
+  { d: 5000, label: '5 km' }, { d: 10000, label: '10 km' }, { d: 21097.5, label: 'Semi-marathon' }, { d: 42195, label: 'Marathon' },
+];
+function bestEfforts(t, dist) {
+  const res = {};
+  const n = t.length;
+  if (n < 2 || dist[n - 1] == null) return res;
+  for (const { d } of EFFORTS) {
+    if (dist[n - 1] < d) break;
+    let best = Infinity, bestStart = 0, bestEnd = 0, i = 0;
+    for (let j = 1; j < n; j++) {
+      const target = dist[j] - d;
+      if (target < 0) continue;
+      while (i + 1 < j && dist[i + 1] <= target) i++;
+      // interpolate start time where distance == target, between i and i+1
+      const d0 = dist[i], d1 = dist[i + 1];
+      const ts = d1 > d0 ? t[i] + (t[i + 1] - t[i]) * (target - d0) / (d1 - d0) : t[i];
+      const dur = t[j] - ts;
+      if (dur > 0 && dur < best) { best = dur; bestStart = ts; bestEnd = t[j]; }
+    }
+    if (isFinite(best)) res[d] = { time: best, from: bestStart, to: bestEnd };
+  }
+  return res;
+}
+function zoneBounds(settings) {
+  if (settings.zoneBpm && settings.zoneBpm.length === 4) return settings.zoneBpm;
+  const m = settings.hrMax;
+  return settings.zonePct.map(p => Math.round(m * p / 100)); // lower bounds of Z2..Z5
+}
+function zoneOf(hr, bounds) { let z = 0; for (let k = 0; k < bounds.length; k++) if (hr >= bounds[k]) z = k + 1; return z; }
+
+function detectWaves(t, v) {
+  const waves = [];
+  const TH = 2.8, MIN = 3; // m/s, s
+  let st = -1;
+  for (let i = 0; i < t.length; i++) {
+    const on = v[i] != null && v[i] >= TH;
+    if (on && st < 0) st = i;
+    if ((!on || i === t.length - 1) && st >= 0) {
+      const en = on ? i : i - 1;
+      if (t[en] - t[st] >= MIN) waves.push({ i0: st, i1: en, dur: t[en] - t[st] });
+      st = -1;
+    }
+  }
+  return waves;
+}
+
+function analyze(a, settings) {
+  const s = a.s, n = s.t.length, sp = SPORTS[a.sport];
+  const hasDist = n > 1 && s.dist[n - 1] != null && s.dist[n - 1] > 0;
+  const v = smoothSpeed(s.t, hasDist ? s.dist : null, a.sport === 'swim' ? 20 : a.sport === 'surf' ? 8 : 12);
+  const eleS = smoothArr(s.ele, 2);
+  const hasGps = s.lat.some(x => x != null);
+  const hasHr = s.hr.filter(x => x != null).length > n * 0.3;
+  const eleVals = s.ele.filter(x => x != null);
+  const hasEle = eleVals.length > n * 0.5 && a.sport !== 'swim' && (quantile(eleVals, 0.98) - quantile(eleVals, 0.02)) >= 3;
+  // moving time
+  let moving = 0;
+  for (let i = 1; i < n; i++) {
+    const dt = s.t[i] - s.t[i - 1];
+    if (dt <= 0 || dt > 30) continue;
+    if (sp.moving === 0 || (v[i] != null && v[i] >= sp.moving)) moving += dt;
+  }
+  const ses = a.session || {};
+  const elapsed = ses.elapsed ?? (n ? s.t[n - 1] - s.t[0] : 0);
+  if (ses.timer && (a.sport === 'swim' || !moving)) moving = ses.timer;
+  if (!moving) moving = elapsed;
+  const distance = ses.distance ?? (hasDist ? s.dist[n - 1] : null);
+  const cl = hasEle ? climb(eleS) : { up: null, down: null };
+  const ascent = ses.ascent ?? cl.up, descent = ses.descent ?? cl.down;
+  let hrSum = 0, hrC = 0, hrMax = 0;
+  for (const h of s.hr) if (h != null) { hrSum += h; hrC++; if (h > hrMax) hrMax = h; }
+  const avgHr = ses.avgHr ?? (hrC ? hrSum / hrC : null);
+  const maxHr = ses.maxHr ?? (hrC ? hrMax : null);
+  // zones + load
+  const bounds = zoneBounds(settings);
+  const zones = [0, 0, 0, 0, 0];
+  let trimp = 0;
+  const k = settings.trimpK, rest = settings.hrRest, range = settings.hrMax - settings.hrRest;
+  if (hasHr) {
+    for (let i = 1; i < n; i++) {
+      const h = s.hr[i]; if (h == null) continue;
+      const dt = Math.min(10, Math.max(0, s.t[i] - s.t[i - 1]));
+      zones[zoneOf(h, bounds)] += dt;
+      const r = Math.max(0, Math.min(1, (h - rest) / range));
+      trimp += dt / 60 * r * 0.64 * Math.exp(k * r);
+    }
+  }
+  const load = hasHr ? trimp : (moving / 60) * sp.loadPerMin;
+  // cadence
+  let cadSum = 0, cadC = 0;
+  for (let i = 0; i < n; i++) if (s.cad[i] != null && s.cad[i] > 0 && (v[i] == null || v[i] > sp.moving)) { cadSum += s.cad[i]; cadC++; }
+  let avgCad = cadC ? cadSum / cadC : null;
+  if (avgCad && (a.sport === 'run' || a.sport === 'walk' || a.sport === 'hike') && avgCad < 120) avgCad *= 2;
+  const efforts = a.sport === 'run' && hasDist ? bestEfforts(s.t, s.dist) : {};
+  // grade-adjusted pace (VAP): flat-equivalent distance using a cost curve close to Strava's
+  let flat = null, gapV = null, paceZones = null;
+  if (hasDist && hasEle && (a.sport === 'run' || a.sport === 'hike' || a.sport === 'walk')) {
+    flat = new Array(n).fill(0); gapV = new Array(n).fill(null);
+    const vz = smoothSpeed(s.t, s.dist, 20);
+    let lo = 0, hi = 0;
+    for (let i = 0; i < n; i++) {
+      while (lo < i && s.dist[i] - s.dist[lo] > 25) lo++;
+      if (hi < i) hi = i;
+      while (hi < n - 1 && s.dist[hi + 1] - s.dist[i] <= 25) hi++;
+      const dd = s.dist[hi] - s.dist[lo];
+      let G = dd > 15 && eleS[hi] != null && eleS[lo] != null ? (eleS[hi] - eleS[lo]) / dd * 100 : 0;
+      G = Math.max(-30, Math.min(30, G));
+      const r = 1 + 0.022 * G + 0.0018 * G * G;
+      if (i) flat[i] = flat[i - 1] + (s.dist[i] - s.dist[i - 1]) * r;
+      gapV[i] = vz[i] != null ? vz[i] * r : null;
+    }
+  } else if (hasDist) { flat = s.dist.slice(); gapV = v.slice(); }
+  if (a.sport === 'run' && gapV) {
+    const p10 = settings.ref10k / 10; // s per km
+    const lim = PACE_ZONES.map(z => z.f * p10); // upper pace bound (s/km) per zone Z6..Z2
+    paceZones = [0, 0, 0, 0, 0, 0]; // Z1..Z6
+    for (let i = 1; i < n; i++) {
+      const dt = s.t[i] - s.t[i - 1]; const g = gapV[i];
+      if (dt <= 0 || dt > 10 || g == null || g < sp.moving) continue;
+      const pace = 1000 / g;
+      let zn = 1;
+      for (let k = 0; k < lim.length; k++) if (pace < lim[k]) { zn = 6 - k; break; }
+      paceZones[zn - 1] += dt;
+    }
+  }
+  const waves = a.sport === 'surf' ? detectWaves(s.t, v) : null;
+  let vmax = 0; for (const x of v) if (x != null && x > vmax) vmax = x;
+  let swim = null;
+  if (a.sport === 'swim' && a.lengths) {
+    const act = a.lengths.filter(l => l.active);
+    swim = { lengths: act.length, pool: ses.poolLength, strokes: act.reduce((t, l) => t + (l.strokes || 0), 0) };
+  }
+  return {
+    v, eleS, hasGps, hasHr, hasEle, hasDist, elapsed, moving, distance, ascent, descent, avgHr, maxHr,
+    avgSpeed: distance && moving ? distance / moving : null, vmax,
+    zones, load, loadEstimated: !hasHr, avgCad, efforts, waves, swim, flat, gapV, paceZones, sig: routeSig(s, hasGps && hasDist),
+  };
+}
+
+// ===================================================================
+// Storage (IndexedDB, falls back to memory)
+// ===================================================================
+const DB = {
+  db: null, mem: new Map(), ok: false,
+  async open() {
+    try {
+      this.db = await new Promise((res, rej) => {
+        const r = indexedDB.open('foulee', 1);
+        r.onupgradeneeded = () => { r.result.createObjectStore('activities', { keyPath: 'id' }); r.result.createObjectStore('kv'); };
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      });
+      this.ok = true;
+    } catch { this.ok = false; }
+  },
+  tx(store, mode, fn) {
+    return new Promise((res, rej) => {
+      const t = this.db.transaction(store, mode); const os = t.objectStore(store);
+      const out = fn(os); t.oncomplete = () => res(out ? out.result : undefined); t.onerror = () => rej(t.error);
+    });
+  },
+  async all() { if (!this.ok) return [...this.mem.values()]; try { return await this.tx('activities', 'readonly', os => os.getAll()); } catch { return [...this.mem.values()]; } },
+  async put(a) { this.mem.set(a.id, a); if (this.ok) try { await this.tx('activities', 'readwrite', os => os.put(a)); } catch (e) { console.warn(e); } },
+  async del(id) { this.mem.delete(id); if (this.ok) try { await this.tx('activities', 'readwrite', os => os.delete(id)); } catch {} },
+  async getKV(k) { if (!this.ok) return null; try { return await this.tx('kv', 'readonly', os => os.get(k)); } catch { return null; } },
+  async setKV(k, v) { if (this.ok) try { await this.tx('kv', 'readwrite', os => os.put(v, k)); } catch {} },
+};
+
+// ===================================================================
+// Example data (shown only while nothing is imported)
+// ===================================================================
+function rng(seed) { let x = seed >>> 0; return () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
+function makeExample(kind, startMs, seed) {
+  const r = rng(seed);
+  const pts = [];
+  const hrModel = (pace, prev) => prev + ((pace - prev) * 0.04);
+  if (kind === 'swim') {
+    const lengths = []; let ts = startMs, hr = 95, dist = 0;
+    for (let set = 0; set < 8; set++) {
+      for (let l = 0; l < 4; l++) {
+        const dur = 48 + r() * 6 - (set % 2 ? 4 : 0);
+        lengths.push({ ts, dur, strokes: 17 + Math.round(r() * 3), active: true, stroke: 'freestyle' });
+        for (let k = 0; k < dur; k += 4) { hr = hrModel(140 + (set % 2 ? 12 : 0), hr); dist += 25 / dur * 4; pts.push({ ts: ts + k * 1000, lat: null, lon: null, ele: null, hr: Math.round(hr + r() * 2), dist, cad: null }); }
+        ts += dur * 1000;
+      }
+      lengths.push({ ts, dur: 30, strokes: 0, active: false });
+      for (let k = 0; k < 30; k += 5) { hr = hrModel(110, hr); pts.push({ ts: ts + k * 1000, lat: null, lon: null, ele: null, hr: Math.round(hr), dist, cad: null }); }
+      ts += 30000;
+    }
+    return { sport: 'swim', name: 'Natation du midi (exemple)', pts, lengths, session: { start: startMs, poolLength: 25 }, device: 'Exemple' };
+  }
+  if (kind === 'surf') {
+    let lat = 43.6625, lon = -1.4458, ts = startMs, hr = 100;
+    const dur = 90 * 60;
+    let ride = 0, rideAng = null;
+    for (let k = 0; k < dur; k += 1) {
+      let sp;
+      if (ride > 0) { sp = 4 + r() * 3; ride--; } else { sp = 0.3 + r() * 0.6; if (r() < 0.004) ride = 6 + Math.floor(r() * 10); }
+      if (ride > 0 && rideAng == null) rideAng = Math.PI * (0.75 + r() * 0.5); if (!ride) rideAng = null;
+      const ang = ride > 0 ? rideAng : r() * Math.PI * 2;
+      lat += Math.cos(ang) * sp / 111320; lon += Math.sin(ang) * sp / (111320 * Math.cos(lat * Math.PI / 180)) * (ride > 0 ? 0.4 : 1);
+      lat = 43.6625 + (lat - 43.6625) * 0.995; lon = -1.4458 + (lon + 1.4458) * 0.995;
+      hr = hrModel(ride > 0 ? 160 : 118 + r() * 20, hr);
+      pts.push({ ts: ts + k * 1000, lat, lon, ele: 0, hr: Math.round(hr), dist: null, cad: null });
+    }
+    return { sport: 'surf', name: 'Session de surf (exemple)', pts, device: 'Exemple' };
+  }
+  // run / hike: loop or out-and-back
+  const isHike = kind === 'hike';
+  const plan = {
+    easy: { km: 8 + r() * 2.5, pace: 330 },
+    tempo: { km: 10, pace: 290 },
+    long: { km: 17 + r() * 3, pace: 345 },
+    intervals: { km: 9, pace: 320 },
+    hike: { km: 13, pace: 720 },
+  }[kind];
+  const center = isHike ? [45.894, 6.163] : [45.7772, 4.8555];
+  const radius = isHike ? 0.025 : 0.011;
+  let ts = startMs, dist = 0, hr = 95, t = 0, ang = r() * 6;
+  const total = plan.km * 1000;
+  while (dist < total) {
+    const f = dist / total;
+    let pace = plan.pace * (1 + (r() - 0.5) * 0.05);
+    let effort = 0;
+    if (kind === 'intervals') { const seg = Math.floor(dist / 400); if (dist > 2000 && dist < 7600) { effort = seg % 2 === 0 ? 1 : -0.4; pace = effort > 0 ? 235 : 380; } }
+    if (kind === 'tempo' && f > 0.2 && f < 0.85) pace = 268;
+    const eleV = isHike ? 450 + 820 * Math.sin(Math.PI * f) + 25 * Math.sin(f * 40) : 172 + 14 * Math.sin(f * 9) + 6 * Math.sin(f * 31);
+    if (isHike) pace *= 1 + 1.8 * Math.max(0, Math.cos(Math.PI * f)) * 0.6;
+    pace *= 1 + 0.035 * Math.sin(f * 23 + seed) + 0.02 * Math.sin(f * 71 + seed * 3);
+    const v = 1000 / pace;
+    const step = isHike ? 3 : 1;
+    t += step; dist += v * step;
+    ang += (v * step) / (radius * 111320) * (isHike ? 1 : 1.1);
+    const wob = 1 + 0.25 * Math.sin(ang * 3 + seed);
+    const lat = center[0] + Math.sin(ang) * radius * wob * (isHike ? Math.max(0.2, Math.sin(Math.PI * f)) * 1.6 : 1);
+    const lon = center[1] + Math.cos(ang) * radius * 1.4 * wob;
+    const targetHr = isHike ? 108 + (eleV - 450) / 30 : 58 + 26000 / pace;
+    hr = hrModel(targetHr, hr);
+    pts.push({ ts: ts + t * 1000, lat, lon, ele: eleV + (r() - 0.5) * 1.5, hr: Math.round(hr + (r() - 0.5) * 3), dist, cad: isHike ? 52 : 86 + Math.round(r() * 3) });
+  }
+  const names = { easy: 'Footing au parc (exemple)', tempo: 'Tempo 10 km (exemple)', long: 'Sortie longue (exemple)', intervals: 'Fractionné 10 × 400 m (exemple)', hike: 'Randonnée au Semnoz (exemple)' };
+  return { sport: isHike ? 'hike' : 'run', name: names[kind], pts, device: 'Exemple' };
+}
+function buildExamples() {
+  const out = [];
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const DAY = 86400000;
+  const week = [['easy', 1, 7.5], ['intervals', 2, 18.5], ['swim', 3, 12.5], ['tempo', 4, 7], ['long', 6, 9]];
+  let seed = 11;
+  for (let w = 7; w >= 0; w--) {
+    for (const [kind, dow, hour] of week) {
+      const d = today.getTime() - (w * 7 + (6 - dow)) * DAY + hour * 3600000;
+      if (d > Date.now()) continue;
+      out.push(normalize(makeExample(kind, d, seed++), 'exemple', 'exemple'));
+    }
+    if (w % 3 === 1) out.push(normalize(makeExample('surf', today.getTime() - (w * 7 + 1) * DAY + 15 * 3600000, seed++), 'exemple', 'exemple'));
+    if (w === 2 || w === 5) out.push(normalize(makeExample('hike', today.getTime() - (w * 7) * DAY + 8 * 3600000, seed++), 'exemple', 'exemple'));
+  }
+  out.forEach(a => a.example = true);
+  return out;
+}
+
+// ===================================================================
+// App state
+// ===================================================================
+const DEFAULT_SETTINGS = { hrMax: 190, hrRest: 55, zonePct: [60, 70, 80, 90], zoneBpm: null, trimpK: 1.92, ref10k: 2865 };
+// pace zones relative to 10 km race pace (same split as Strava's VAP zones)
+const PACE_ZONES = [{ f: 0.883 }, { f: 0.939 }, { f: 1.005 }, { f: 1.120 }, { f: 1.298 }];
+const PACE_ZONE_NAMES = ['Récupération', 'Endurance', 'Tempo', 'Seuil', 'VO2 max', 'Anaérobie'];
+// route signature for matching runs on the same course
+function routeSig(s, ok) {
+  if (!ok) return null;
+  const n = s.t.length, total = s.dist[n - 1];
+  if (!(total > 500)) return null;
+  const pts = []; let j = 0;
+  for (let k = 0; k <= 24; k++) {
+    const target = total * k / 24;
+    while (j < n - 1 && (s.dist[j] < target || s.lat[j] == null)) j++;
+    let q = j; while (q > 0 && s.lat[q] == null) q--;
+    if (s.lat[q] == null) return null;
+    pts.push([s.lat[q], s.lon[q]]);
+  }
+  return { total, pts };
+}
+function sameRoute(A, B) {
+  if (!A || !B) return false;
+  if (Math.abs(A.total - B.total) / A.total > 0.1) return false;
+  let sum = 0, worst = 0;
+  for (let k = 0; k < A.pts.length; k++) { const d = haversine(A.pts[k][0], A.pts[k][1], B.pts[k][0], B.pts[k][1]); sum += d; worst = Math.max(worst, d); }
+  return sum / A.pts.length < 120 && worst < 400;
+}
+const state = { acts: [], settings: { ...DEFAULT_SETTINGS }, examples: false, filter: 'all', xMode: null, cache: new Map() };
+function getAn(a) {
+  let c = state.cache.get(a.id);
+  if (!c) { c = analyze(a, state.settings); state.cache.set(a.id, c); }
+  return c;
+}
+function sorted() { return [...state.acts].sort((x, y) => y.start - x.start); }
+function storageNote() {
+  return DB.ok ? '' : ' Le stockage local est indisponible dans ce navigateur : les séances seront perdues à la fermeture.';
+}
+
+async function loadAll() {
+  await DB.open();
+  const saved = await DB.getKV('settings');
+  if (saved) state.settings = { ...DEFAULT_SETTINGS, ...saved };
+  const acts = await DB.all();
+  if (acts.length) { state.acts = acts; state.examples = false; }
+  else {
+    const seeded = await DB.getKV('seeded');
+    if (!seeded && SEED_FIT) {
+      try {
+        const bytes = Uint8Array.from(atob(SEED_FIT), c => c.charCodeAt(0));
+        const [r] = await readAny('course-2026-10-20.fit', bytes);
+        if (r && r.error) console.warn('seed', r.error);
+        if (r && r.raw) { const a = normalize(r.raw, 'course-2026-10-20.fit', 'FIT'); a.name = 'In-between meetings'; state.acts = [a]; await DB.put(a); await DB.setKV('seeded', true); }
+      } catch (e) { console.warn(e); }
+    }
+    state.examples = false;
+  }
+}
+
+// ---------- Import ----------
+async function importFiles(fileList) {
+  const files = [...fileList];
+  if (!files.length) return;
+  toast(`Lecture de ${files.length} fichier${files.length > 1 ? 's' : ''}…`, 0);
+  let added = 0, dup = 0, lastId = null;
+  const errors = [];
+  if (state.examples) { state.acts = []; state.examples = false; state.cache.clear(); }
+  const rank = n => /\.fit(\.gz)?$/i.test(n) ? 0 : /\.zip$/i.test(n) ? 1 : /\.tcx/i.test(n) ? 2 : 3;
+  files.sort((x, y) => rank(x.name) - rank(y.name));
+  const isDup = a => state.acts.some(b => b.sport === a.sport && Math.abs(b.start - a.start) <= 120000);
+  for (const f of files) {
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    const results = await readAny(f.name, bytes);
+    for (const r of results) {
+      if (r.error) { errors.push(`${r.name} : ${r.error}`); continue; }
+      const fmt = r.name.split('.').pop().toUpperCase();
+      const a = normalize(r.raw, r.name, fmt);
+      if (isDup(a)) { dup++; continue; }
+      state.acts.push(a); await DB.put(a); added++; lastId = a.id;
+    }
+  }
+  const parts = [];
+  if (added) parts.push(`${added} séance${added > 1 ? 's' : ''} importée${added > 1 ? 's' : ''}`);
+  if (dup) parts.push(`${dup} déjà présente${dup > 1 ? 's' : ''}`);
+  if (errors.length) parts.push(`${errors.length} fichier${errors.length > 1 ? 's' : ''} non lu${errors.length > 1 ? 's' : ''} (${errors.slice(0, 2).join(' ; ')}${errors.length > 2 ? '…' : ''})`);
+  toast((parts.join(', ') || 'Aucune séance trouvée') + '.' + storageNote(), errors.length ? 9000 : 4500);
+  if (added === 1 && lastId) location.hash = '#' + lastId; else { if (location.hash !== '#seances') location.hash = '#seances'; else render(); }
+}
+
+let toastTimer;
+function toast(msg, ms = 4000) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(toastTimer);
+  if (ms) toastTimer = setTimeout(() => { el.hidden = true; }, ms);
+}
+
+// ===================================================================
+// Charts (SVG)
+// ===================================================================
+const NS = 'http://www.w3.org/2000/svg';
+function niceTicks(min, max, count = 4) {
+  const span = max - min || 1;
+  const step0 = span / count, mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= count) || mag * 10;
+  const ticks = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) ticks.push(+v.toFixed(10));
+  return ticks;
+}
+function paceTicks(min, max) {
+  const steps = [5, 10, 15, 30, 60, 120, 300];
+  const step = steps.find(s => (max - min) / s <= 4) || 600;
+  const out = []; for (let v = Math.ceil(min / step) * step; v <= max; v += step) out.push(v);
+  return out;
+}
+function quantile(arr, q) { const a = arr.filter(x => x != null && isFinite(x)).sort((x, y) => x - y); if (!a.length) return null; return a[Math.min(a.length - 1, Math.max(0, Math.floor(q * (a.length - 1))))]; }
+
+// series: { key, label, values (per sample), color, area, invert, fmt, ticks, bands }
+function drawChart(host, xs, series, opts) {
+  const W = Math.max(280, host.clientWidth || 600), H = opts.height || 110;
+  const ML = 44, MR = 8, MT = 8, MB = opts.xAxis ? 22 : 6;
+  const vals = series.values;
+  let lo = quantile(vals, series.qLo ?? 0.01), hi = quantile(vals, series.qHi ?? 0.99);
+  if (lo == null) return null;
+  if (series.min != null) lo = Math.min(lo, series.min);
+  if (hi - lo < (series.minSpan || 1)) { const m = (hi + lo) / 2; lo = m - (series.minSpan || 1) / 2; hi = m + (series.minSpan || 1) / 2; }
+  const padY = (hi - lo) * 0.08; lo -= padY; hi += padY;
+  if (series.floor != null) lo = Math.max(series.floor, lo);
+  const x0 = xs[0], x1 = xs[xs.length - 1] || 1;
+  const X = x => ML + (x - x0) / ((x1 - x0) || 1) * (W - ML - MR);
+  const Y = y => { const f = (Math.min(hi, Math.max(lo, y)) - lo) / (hi - lo); return MT + (series.invert ? f : 1 - f) * (H - MT - MB); };
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+  let inner = '';
+  if (series.bands) {
+    for (const b of series.bands) {
+      const ya = Y(Math.min(hi, b.to)), yb = Y(Math.max(lo, b.from));
+      if (b.to <= lo || b.from >= hi) continue;
+      inner += `<rect x="${ML}" y="${Math.min(ya, yb)}" width="${W - ML - MR}" height="${Math.abs(yb - ya)}" fill="${b.color}" fill-opacity="0.08"/>`;
+    }
+  }
+  const ticks = series.ticks ? series.ticks(lo, hi) : niceTicks(lo, hi, 3);
+  for (const tv of ticks) {
+    const y = Y(tv);
+    inner += `<line x1="${ML}" x2="${W - MR}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/>`;
+    inner += `<text x="${ML - 6}" y="${y + 4}" text-anchor="end">${series.fmt(tv)}</text>`;
+  }
+  // path with gaps
+  let d = '', open = false, area = '', segStart = null, lastX = null;
+  for (let k = 0; k < xs.length; k++) {
+    const y = vals[k];
+    if (y == null || !isFinite(y)) {
+      if (open && series.area) area += `L${lastX},${H - MB}L${segStart},${H - MB}Z`;
+      open = false; continue;
+    }
+    const px = X(xs[k]).toFixed(1), py = Y(y).toFixed(1);
+    if (!open) { d += `M${px},${py}`; if (series.area) area += `M${px},${H - MB}L${px},${py}`; segStart = px; open = true; }
+    else { d += `L${px},${py}`; if (series.area) area += `L${px},${py}`; }
+    lastX = px;
+  }
+  if (open && series.area) area += `L${lastX},${H - MB}L${segStart},${H - MB}Z`;
+  if (series.area) inner += `<path d="${area}" fill="${series.color}" fill-opacity="0.16" stroke="none"/>`;
+  inner += `<path d="${d}" fill="none" stroke="${series.color}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  if (opts.xAxis) {
+    for (const tv of opts.xTicks(x0, x1)) {
+      const x = X(tv);
+      inner += `<text x="${x}" y="${H - 6}" text-anchor="middle">${opts.xFmt(tv)}</text>`;
+    }
+  }
+  inner += `<line class="cross" x1="0" x2="0" y1="${MT}" y2="${H - MB}" stroke="var(--ink)" stroke-width="1" opacity="0" />`;
+  inner += `<circle class="dot" r="3.5" cx="0" cy="0" fill="${series.color}" stroke="var(--surface)" stroke-width="1.5" opacity="0"/>`;
+  svg.innerHTML = inner;
+  host.appendChild(svg);
+  const cross = svg.querySelector('.cross'), dot = svg.querySelector('.dot');
+  return {
+    ML, MR, W, X,
+    show(k) {
+      if (k == null) { cross.setAttribute('opacity', 0); dot.setAttribute('opacity', 0); return; }
+      const x = X(xs[k]);
+      cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('opacity', 0.35);
+      if (vals[k] != null) { dot.setAttribute('cx', x); dot.setAttribute('cy', Y(vals[k])); dot.setAttribute('opacity', 1); } else dot.setAttribute('opacity', 0);
+    },
+  };
+}
+
+// ---------- Map (SVG trace, no basemap) ----------
+function drawMap(host, a, an, idx) {
+  const s = a.s;
+  const pts = [];
+  for (const i of idx) if (s.lat[i] != null) pts.push(i);
+  if (pts.length < 2) return null;
+  const merc = (lat, lon) => [lon * Math.PI / 180, Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))];
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  const P = new Map();
+  for (const i of pts) { const [x, y] = merc(s.lat[i], s.lon[i]); P.set(i, [x, y]); minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+  const W = Math.max(280, host.clientWidth || 600);
+  const H = Math.round(Math.min(460, Math.max(260, W * 0.55)));
+  const padPx = 24;
+  const sc = Math.min((W - 2 * padPx) / ((maxX - minX) || 1e-9), (H - 2 * padPx) / ((maxY - minY) || 1e-9));
+  const ox = (W - (maxX - minX) * sc) / 2, oy = (H - (maxY - minY) * sc) / 2;
+  const proj = i => { const [x, y] = P.get(i); return [ox + (x - minX) * sc, H - (oy + (y - minY) * sc)]; };
+  // meters per pixel at mid latitude
+  const midLat = (s.lat[pts[0]] + s.lat[pts[pts.length - 1]]) / 2;
+  const mPerPx = (R_EARTH * Math.cos(midLat * Math.PI / 180)) / sc;
+  const candidates = [50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 20000];
+  const barM = candidates.find(m => m / mPerPx >= 60) || 20000;
+  const barPx = barM / mPerPx;
+  let d = '';
+  pts.forEach((i, k) => { const [x, y] = proj(i); d += (k ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1); });
+  const [sx, sy] = proj(pts[0]), [ex, ey] = proj(pts[pts.length - 1]);
+  // basemap tiles (CARTO Voyager, OpenStreetMap data); fall back to a grid if images are blocked
+  const dark = getComputedStyle(document.documentElement).colorScheme.includes('dark');
+  const z = Math.max(1, Math.min(19, Math.round(Math.log2(2 * Math.PI * sc / 256))));
+  const n2 = 2 ** z, tw = 2 * Math.PI * sc / n2;
+  const Xl = minX + (0 - ox) / sc, Xr = minX + (W - ox) / sc;
+  const Yt = minY + (H - oy) / sc, Yb = minY + (0 - oy) / sc;
+  const tx0 = Math.floor((Xl + Math.PI) * n2 / (2 * Math.PI)), tx1 = Math.floor((Xr + Math.PI) * n2 / (2 * Math.PI));
+  const ty0 = Math.floor((Math.PI - Yt) * n2 / (2 * Math.PI)), ty1 = Math.floor((Math.PI - Yb) * n2 / (2 * Math.PI));
+  let tiles = '';
+  const style = dark ? 'dark_all' : 'rastertiles/voyager';
+  for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) {
+    if (ty < 0 || ty >= n2) continue;
+    const X = tx * 2 * Math.PI / n2 - Math.PI, Y = Math.PI - ty * 2 * Math.PI / n2;
+    const px = ox + (X - minX) * sc, py = H - (oy + (Y - minY) * sc);
+    const sub = 'abcd'[(tx + ty) & 3], wx = ((tx % n2) + n2) % n2;
+    tiles += `<image href="https://${sub}.basemaps.cartocdn.com/${style}/${z}/${wx}/${ty}@2x.png" x="${px.toFixed(2)}" y="${py.toFixed(2)}" width="${(tw + 0.5).toFixed(2)}" height="${(tw + 0.5).toFixed(2)}" preserveAspectRatio="none"/>`;
+  }
+  let grid = '';
+  for (let gx = 0; gx < W; gx += 40) grid += `<line x1="${gx}" x2="${gx}" y1="0" y2="${H}"/>`;
+  for (let gy = 0; gy < H; gy += 40) grid += `<line y1="${gy}" y2="${gy}" x1="0" x2="${W}"/>`;
+  let waves = '';
+  if (an.waves) {
+    for (const w of an.waves) {
+      let wd = ''; let first = true;
+      for (let i = w.i0; i <= w.i1; i++) if (s.lat[i] != null) { const [x, y] = merc(s.lat[i], s.lon[i]); const px = ox + (x - minX) * sc, py = H - (oy + (y - minY) * sc); wd += (first ? 'M' : 'L') + px.toFixed(1) + ',' + py.toFixed(1); first = false; }
+      waves += `<path d="${wd}" fill="none" stroke="var(--good)" stroke-width="3.2" stroke-linecap="round"/>`;
+    }
+  }
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Tracé GPS de la séance');
+  svg.innerHTML = `
+    <g class="grid" stroke="var(--map-grid)" stroke-width="1">${grid}</g>
+    <g class="tiles">${tiles}</g>
+    <path d="${d}" fill="none" stroke="var(--surface)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>
+    <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="${an.waves ? 1.4 : 3}" stroke-linejoin="round" stroke-linecap="round" opacity="${an.waves ? .55 : 1}"/>
+    ${waves}
+    <circle cx="${ex}" cy="${ey}" r="6" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>
+    <circle cx="${sx}" cy="${sy}" r="6" fill="var(--good)" stroke="var(--surface)" stroke-width="2"/>
+    <circle class="hov" r="6" fill="var(--hr)" stroke="var(--surface)" stroke-width="2" opacity="0"/>
+    <g transform="translate(12 ${H - 14})"><line x1="0" x2="${barPx}" y1="0" y2="0" stroke="var(--ink)" stroke-width="2"/><line x1="0" x2="0" y1="-4" y2="2" stroke="var(--ink)" stroke-width="2"/><line x1="${barPx}" x2="${barPx}" y1="-4" y2="2" stroke="var(--ink)" stroke-width="2"/><text x="${barPx / 2}" y="-6" text-anchor="middle" font-size="11" fill="var(--ink)">${barM >= 1000 ? barM / 1000 + ' km' : barM + ' m'}</text></g>`;
+  host.prepend(svg);
+  const tileG = svg.querySelector('.tiles'), gridG = svg.querySelector('.grid'), note = host.querySelector('.map-note');
+  const imgs = [...tileG.querySelectorAll('image')];
+  let loaded = 0, failed = false;
+  const setNote = ok => { if (note) note.innerHTML = ok ? '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' : 'Fond de carte indisponible ici, tracé seul'; };
+  imgs.forEach(im => {
+    im.addEventListener('load', () => { loaded++; if (loaded === 1 && !failed) { gridG.style.display = 'none'; setNote(true); } });
+    im.addEventListener('error', () => { if (!loaded && !failed) { failed = true; tileG.style.display = 'none'; setNote(false); } });
+  });
+  const hov = svg.querySelector('.hov');
+  return {
+    show(i) {
+      if (i == null || s.lat[i] == null) { hov.setAttribute('opacity', 0); return; }
+      const [x, y] = merc(s.lat[i], s.lon[i]);
+      hov.setAttribute('cx', ox + (x - minX) * sc); hov.setAttribute('cy', H - (oy + (y - minY) * sc)); hov.setAttribute('opacity', 1);
+    },
+  };
+}
+
+function sampleIdx(xsFull, max = 700) {
+  const n = xsFull.length; if (n <= max) return [...Array(n).keys()];
+  const out = []; const x0 = xsFull[0], x1 = xsFull[n - 1]; let j = 0;
+  for (let k = 0; k < max; k++) {
+    const target = x0 + (x1 - x0) * k / (max - 1);
+    while (j < n - 1 && xsFull[j] < target) j++;
+    if (!out.length || out[out.length - 1] !== j) out.push(j);
+  }
+  return out;
+}
+
+// ===================================================================
+// Views
+// ===================================================================
+const view = document.getElementById('view');
+let cleanup = [];
+function setTab(name) { document.querySelectorAll('nav.tabs a').forEach(a => { if (a.dataset.tab === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); }
+
+function exampleBanner() {
+  if (!state.examples) return '';
+  return `<div class="banner"><p><strong>Ce sont des séances d'exemple.</strong> Importez vos fichiers .FIT, .GPX ou .TCX (ou l'archive .zip exportée de Garmin Connect ou Suunto) : les exemples disparaîtront.</p><label class="btn primary" for="file-in">Importer mes séances</label></div>`;
+}
+
+function weekStart(ms) { const d = new Date(ms); d.setHours(0, 0, 0, 0); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); return d.getTime(); }
+
+function renderList() {
+  setTab('seances');
+  const acts = sorted().filter(a => state.filter === 'all' || a.sport === state.filter);
+  const present = [...new Set(state.acts.map(a => a.sport))];
+  const chips = ['all', ...Object.keys(SPORTS).filter(k => present.includes(k))].map(k => `<button class="chip" data-f="${k}" aria-pressed="${state.filter === k}">${k === 'all' ? 'Tout' : SPORTS[k].label}</button>`).join('');
+  // this week summary
+  const ws = weekStart(Date.now());
+  const thisWeek = state.acts.filter(a => a.start >= ws);
+  const twDist = thisWeek.filter(a => a.sport === 'run').reduce((t, a) => t + (getAn(a).distance || 0), 0);
+  const twTime = thisWeek.reduce((t, a) => t + getAn(a).moving, 0);
+  const twLoad = thisWeek.reduce((t, a) => t + getAn(a).load, 0);
+  const twAsc = thisWeek.reduce((t, a) => t + (getAn(a).ascent || 0), 0);
+  let html = exampleBanner();
+  html += `<div class="row"><h1>Séances</h1><span class="spacer"></span><div class="chips">${chips}</div></div>`;
+  html += `<div class="stats">
+    <div class="stat"><span class="label">Cette semaine</span><b>${thisWeek.length}<small>séance${thisWeek.length > 1 ? 's' : ''}</small></b></div>
+    <div class="stat"><span class="label">Course</span><b>${fmtKm(twDist)}<small>km</small></b></div>
+    <div class="stat"><span class="label">Temps actif</span><b>${fmtDur(twTime, false)}</b></div>
+    <div class="stat"><span class="label">Dénivelé +</span><b>${fmtInt.format(twAsc)}<small>m</small></b></div>
+    <div class="stat"><span class="label">Charge</span><b>${fmtInt.format(twLoad)}</b></div>
+  </div>`;
+  if (!state.acts.length) html += `<div class="panel empty"><p>Aucune séance pour l'instant.</p><label class="btn primary" for="file-in">Importer des fichiers .FIT, .GPX ou .TCX</label></div>`;
+  else if (!acts.length) html += `<div class="panel empty">Aucune séance pour ce filtre.</div>`;
+  // group by week
+  const groups = new Map();
+  for (const a of acts) { const k = weekStart(a.start); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(a); }
+  for (const [k, list] of groups) {
+    const end = new Date(k + 6 * 86400000);
+    const km = list.reduce((t, a) => t + (getAn(a).distance || 0), 0);
+    const tm = list.reduce((t, a) => t + getAn(a).moving, 0);
+    html += `<section class="week"><div class="week-h"><h3>Semaine du ${dayMonth.format(k)} au ${dayMonth.format(end)}</h3><span class="muted num">${fmtKm(km)} km · ${fmtDur(tm, false)} · ${list.length} séance${list.length > 1 ? 's' : ''}</span></div><div class="acts">`;
+    for (const a of list) {
+      const an = getAn(a);
+      const p = paceOf(a.sport, an.avgSpeed);
+      html += `<a class="act" href="#${a.id}">${sportIcon(a.sport)}<div class="t"><strong>${esc(a.name)}</strong><span>${shortDate.format(a.start)} · ${new Date(a.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span></div>
+        <div class="v">${an.distance ? fmtKm(an.distance) : '–'}<small>km</small></div>
+        <div class="v">${fmtDur(an.moving)}<small>durée</small></div>
+        <div class="v opt">${p.val}<small>${p.unit}</small></div>
+        <div class="v opt">${an.avgHr ? fmtInt.format(an.avgHr) : '–'}<small>bpm</small></div></a>`;
+    }
+    html += `</div></section>`;
+  }
+  view.innerHTML = html;
+  view.querySelectorAll('.chip').forEach(b => b.onclick = () => { state.filter = b.dataset.f; renderList(); });
+}
+
+function statsBox(inner) {
+  const n = (inner.match(/class="stat"/g) || []).length;
+  const cols = n <= 8 ? n : Math.ceil(n / 2), cols2 = n <= 4 ? n : Math.ceil(n / 2);
+  return `<div class="stats" style="--cols:${cols};--cols2:${cols2}">${inner}</div>`;
+}
+function renderActivity(id) {
+  setTab('seances');
+  const a = state.acts.find(x => x.id === id);
+  if (!a) { view.innerHTML = `<div class="panel empty">Cette séance n'existe plus. <a href="#seances">Retour aux séances</a></div>`; return; }
+  const an = getAn(a);
+  const sp = SPORTS[a.sport];
+  const p = paceOf(a.sport, an.avgSpeed);
+  const stat = (label, val, unit = '', extra = '') => `<div class="stat"><span class="label">${label}</span><b>${val}${unit ? `<small>${unit}</small>` : ''}</b>${extra}</div>`;
+  let stats = '';
+  if (an.distance) stats += stat('Distance', fmtKm(an.distance), 'km');
+  stats += stat(a.sport === 'surf' ? 'Durée' : 'Temps', fmtDur(an.moving));
+  if (an.avgSpeed && a.sport !== 'surf') stats += stat(sp.paceUnit === 'speed' ? 'Vitesse moy.' : 'Allure moy.', p.val, p.unit);
+  if (an.ascent != null && an.hasEle) stats += stat('Dénivelé +', fmtInt.format(an.ascent), 'm');
+  if (an.avgHr) stats += stat('FC moyenne', fmtInt.format(an.avgHr), 'bpm');
+  if (an.maxHr) stats += stat('FC max', fmtInt.format(an.maxHr), 'bpm');
+  if (an.avgCad && a.sport !== 'swim') stats += stat('Cadence', fmtInt.format(an.avgCad), a.sport === 'ride' ? 'rpm' : 'pas/min');
+  if (an.waves) {
+    stats += stat('Vagues', an.waves.length, '', '<span class="est">détection estimée</span>');
+    stats += stat('Vitesse max', fmt1.format(an.vmax * 3.6), 'km/h');
+  }
+  if (an.swim) { stats += stat('Longueurs', an.swim.lengths); if (an.swim.pool) stats += stat('Bassin', fmtInt.format(an.swim.pool), 'm'); }
+  stats += stat('Charge', fmtInt.format(an.load), '', an.loadEstimated ? '<span class="est">estimée, sans FC</span>' : '');
+  if (an.elapsed - an.moving > 60) stats += stat('Temps total', fmtDur(an.elapsed));
+
+  const canDistX = an.hasDist && a.sport !== 'surf';
+  const xMode = state.xMode && (state.xMode === 'time' || canDistX) ? state.xMode : (canDistX ? 'dist' : 'time');
+
+  let html = `<div class="row"><a class="btn small" href="#seances">← Séances</a>${a.example ? '<span class="pill">exemple</span>' : ''}</div>
+  <div class="head">${sportIcon(a.sport)}<div class="ttl">
+    <input class="title-input" id="title-in" value="${esc(a.name)}" aria-label="Nom de la séance" ${a.example ? 'disabled' : ''}>
+    <span class="muted">${dateFmt.format(a.start)}${a.device ? ' · ' + esc(a.device) : ''}${a.file && !a.example ? ' · ' + esc(a.file) : ''}</span>
+  </div><div class="confirm" id="del-box">${a.example ? '' : '<button class="btn small danger" id="del">Supprimer</button>'}</div></div>
+  ${statsBox(stats)}`;
+  if (an.hasGps) html += `<div class="map-wrap" id="map"><span class="map-note">Chargement du fond de carte…</span></div>`;
+  html += `<section class="panel"><div class="row" style="margin-bottom:6px"><h2>Analyse</h2><span class="spacer"></span>${canDistX ? `<div class="seg" role="group" aria-label="Axe horizontal"><button data-x="dist" aria-pressed="${xMode === 'dist'}">Distance</button><button data-x="time" aria-pressed="${xMode === 'time'}">Temps</button></div>` : ''}</div>
+    <div class="readout" id="readout"><span>Survolez ou touchez un graphique pour lire les valeurs.</span></div>
+    <div class="charts" id="charts"></div></section>`;
+  html += `<div class="grid2" id="lower"></div>`;
+  view.innerHTML = html;
+
+  // title edit
+  const ti = document.getElementById('title-in');
+  if (ti && !a.example) ti.onchange = async () => { a.name = ti.value.trim() || defaultName(a.sport, a.start); ti.value = a.name; await DB.put(a); toast('Nom enregistré.', 2000); };
+  const delBtn = document.getElementById('del');
+  if (delBtn) delBtn.onclick = () => {
+    const box = document.getElementById('del-box');
+    box.innerHTML = `<span>Supprimer définitivement ?</span><button class="btn small danger" id="del-yes">Oui, supprimer</button><button class="btn small" id="del-no">Annuler</button>`;
+    document.getElementById('del-no').onclick = () => renderActivity(id);
+    document.getElementById('del-yes').onclick = async () => {
+      await DB.del(a.id); state.acts = state.acts.filter(x => x.id !== a.id); state.cache.delete(a.id);
+      toast('Séance supprimée.', 2500); location.hash = '#seances';
+    };
+  };
+  view.querySelectorAll('.seg button[data-x]').forEach(b => b.onclick = () => { state.xMode = b.dataset.x; renderActivity(id); });
+
+  // charts
+  const s = a.s;
+  const xsFull = xMode === 'dist' ? s.dist : s.t;
+  const idx = sampleIdx(xsFull);
+  const xs = idx.map(i => xsFull[i]);
+  const chartsEl = document.getElementById('charts');
+  const charts = [];
+  const xFmt = xMode === 'dist' ? (v => (v / 1000 >= 10 ? fmtInt.format(v / 1000) : fmt1.format(v / 1000)).replace(/,0$/, '') + ' km') : (v => fmtDur(v, false).replace(/^0:/, '') + (v < 3600 ? ' min' : ''));
+  const xTicks = xMode === 'dist' ? ((a0, a1) => niceTicks(a0 / 1000, a1 / 1000, 6).map(v => v * 1000)) : ((a0, a1) => { const st = [300, 600, 900, 1200, 1800, 3600, 7200].find(st => (a1 - a0) / st <= 6) || 7200; const o = []; for (let v = 0; v <= a1; v += st) o.push(v); return o; });
+  const fmtTimeTick = v => { const m = Math.round(v / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${pad(m % 60)}` : `${m} min`; };
+  const xFmtF = xMode === 'dist' ? xFmt : fmtTimeTick;
+
+  const defs = [];
+  const paceMode = sp.paceUnit;
+  if (an.hasDist) {
+    const vv = idx.map(i => an.v[i]);
+    if (paceMode === 'km' || paceMode === '100m') {
+      const per = paceMode === 'km' ? 1000 : 100;
+      const maxPace = paceMode === 'km' ? (a.sport === 'run' ? 900 : 1800) : 300;
+      defs.push({ key: 'pace', label: 'Allure', unit: paceMode === 'km' ? '/km' : '/100 m', color: 'var(--accent)', values: vv.map(v => v && v > 0 && per / v < maxPace ? per / v : null), invert: true, fmt: fmtPaceSec, ticks: paceTicks, minSpan: 30, qLo: 0.02, qHi: 0.97, read: v => fmtPaceSec(v) });
+    } else {
+      defs.push({ key: 'speed', label: 'Vitesse', unit: 'km/h', color: 'var(--accent)', values: vv.map(v => v != null ? v * 3.6 : null), fmt: v => fmtInt.format(v), floor: 0, minSpan: 4, qHi: 0.995, read: v => fmt1.format(v) });
+    }
+  }
+  if (an.hasHr) {
+    const b = zoneBounds(state.settings);
+    const zc = ['var(--z1)', 'var(--z2)', 'var(--z3)', 'var(--z4)', 'var(--z5)'];
+    const bands = [0, ...b].map((from, k) => ({ from, to: k < 4 ? b[k] : 260, color: zc[k] }));
+    defs.push({ key: 'hr', label: 'Fréquence cardiaque', unit: 'bpm', color: 'var(--hr)', values: idx.map(i => s.hr[i]), fmt: v => fmtInt.format(v), minSpan: 20, bands, read: v => fmtInt.format(v) });
+  }
+  if (an.hasEle) defs.push({ key: 'ele', label: 'Altitude', unit: 'm', color: 'var(--ele)', area: true, values: idx.map(i => an.eleS[i]), fmt: v => fmtInt.format(v), minSpan: 20, read: v => fmtInt.format(v) });
+
+  if (!defs.length) chartsEl.innerHTML = '<p class="muted">Pas de données d’allure, de FC ou d’altitude dans ce fichier.</p>';
+  defs.forEach((def, k) => {
+    const wrap = document.createElement('div'); wrap.className = 'chart';
+    const vs = def.values.filter(v => v != null);
+    const avg = def.key === 'pace' ? (an.avgSpeed ? (paceMode === 'km' ? 1000 : 100) / an.avgSpeed : null) : def.key === 'speed' ? (an.avgSpeed ? an.avgSpeed * 3.6 : null) : def.key === 'hr' ? an.avgHr : null;
+    const headVal = def.key === 'ele' ? `${fmtInt.format(Math.min(...vs))}–${fmtInt.format(Math.max(...vs))} m` : avg ? `moy. ${def.read(avg)} ${def.unit}` : '';
+    wrap.innerHTML = `<div class="ch-h"><span class="label">${def.label}</span><span class="val">${headVal}</span></div>`;
+    chartsEl.appendChild(wrap);
+    const last = k === defs.length - 1;
+    const c = drawChart(wrap, xs, def, { height: last ? 126 : 104, xAxis: last, xTicks, xFmt: xFmtF });
+    if (c) charts.push({ c, def });
+  });
+  const mapEl = document.getElementById('map');
+  const mapObj = mapEl ? drawMap(mapEl, a, an, sampleIdx(s.t, 1500)) : null;
+  const readout = document.getElementById('readout');
+  const onMove = ev => {
+    if (!charts.length) return;
+    const { c } = charts[0];
+    const rect = chartsEl.querySelector('svg').getBoundingClientRect();
+    const px = (ev.clientX - rect.left) / rect.width * c.W;
+    const f = (px - c.ML) / (c.W - c.ML - c.MR);
+    if (f < 0 || f > 1) return;
+    const target = xs[0] + f * (xs[xs.length - 1] - xs[0]);
+    let lo = 0, hi = xs.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (xs[m] < target) lo = m; else hi = m; }
+    const k = Math.abs(xs[lo] - target) < Math.abs(xs[hi] - target) ? lo : hi;
+    charts.forEach(o => o.c.show(k));
+    const i = idx[k];
+    if (mapObj) mapObj.show(i);
+    let r = '';
+    if (s.dist[i] != null) r += `<span>Distance <b>${fmt2.format(s.dist[i] / 1000)} km</b></span>`;
+    r += `<span>Temps <b>${fmtDur(s.t[i])}</b></span>`;
+    for (const { def } of charts) { const v = def.values[k]; r += `<span>${def.label} <b>${v != null ? def.read(v) + ' ' + def.unit : '–'}</b></span>`; }
+    readout.innerHTML = r;
+  };
+  const onLeave = () => { charts.forEach(o => o.c.show(null)); if (mapObj) mapObj.show(null); };
+  chartsEl.addEventListener('pointermove', onMove);
+  chartsEl.addEventListener('pointerdown', onMove);
+  chartsEl.addEventListener('pointerleave', onLeave);
+
+  // lower panels
+  const lower = document.getElementById('lower');
+  let low = '';
+  if (an.hasHr) {
+    const total = an.zones.reduce((x, y) => x + y, 0) || 1;
+    const b = zoneBounds(state.settings);
+    const ranges = [`< ${b[0]}`, `${b[0]}–${b[1] - 1}`, `${b[1]}–${b[2] - 1}`, `${b[2]}–${b[3] - 1}`, `≥ ${b[3]}`];
+    const names = ['Récupération', 'Endurance', 'Tempo', 'Seuil', 'Anaérobie'];
+    low += `<section class="panel"><h2>Zones de fréquence cardiaque</h2><div class="zones">` + an.zones.map((z, k) => `
+      <div class="zone"><span class="zn">Z${k + 1}</span><div><div class="bar"><i style="width:${(z / total * 100).toFixed(1)}%;background:var(--z${k + 1})"></i></div><span class="range">${names[k]} · ${ranges[k]} bpm</span></div><span class="r">${fmtDur(z)}</span><span class="r muted">${Math.round(z / total * 100)} %</span></div>`).join('') + `</div><p class="muted" style="margin:10px 0 0;font-size:13px">${state.settings.zoneBpm ? 'Zones personnalisées.' : `Basées sur une FC max de ${state.settings.hrMax} bpm.`} <a href="#reglages" style="color:var(--accent)">Modifier</a></p></section>`;
+  }
+  // splits
+  if (an.hasDist && (a.sport === 'run' || a.sport === 'hike' || a.sport === 'walk') && an.distance >= 1000) {
+    const splits = []; let i0 = 0, km = 1;
+    for (let i = 1; i < s.t.length; i++) {
+      if (s.dist[i] >= km * 1000 || i === s.t.length - 1) {
+        const d = s.dist[i] - s.dist[i0]; const t = s.t[i] - s.t[i0];
+        if (d < 100) break;
+        let hs = 0, hc = 0; for (let j = i0; j <= i; j++) if (s.hr[j] != null) { hs += s.hr[j]; hc++; }
+        const e0 = an.eleS[i0], e1 = an.eleS[i];
+        const fd = an.flat ? an.flat[i] - an.flat[i0] : null;
+        splits.push({ gap: fd > 0 ? t / fd * 1000 : null, km: i === s.t.length - 1 && s.dist[i] < km * 1000 ? d / 1000 : km, d, t, pace: t / d * 1000, hr: hc ? hs / hc : null, dz: e0 != null && e1 != null ? Math.round(e1 - e0) || 0 : null, partial: s.dist[i] < km * 1000 });
+        i0 = i; km++;
+      }
+    }
+    const best = Math.min(...splits.filter(x => !x.partial).map(x => x.pace));
+    const worst = Math.max(...splits.map(x => x.pace));
+    low += `<section class="panel"><h2>Temps intermédiaires</h2><div class="tbl-wrap"><table><thead><tr><th>Km</th><th class="r">Allure</th>${an.hasEle ? '<th class="r" title="Allure ajustée à la pente">VAP</th>' : ''}<th style="width:34%"></th><th class="r">Dén.</th><th class="r">FC</th></tr></thead><tbody>` +
+      splits.map(x => `<tr><td>${x.partial ? fmt2.format(x.km) : x.km}</td><td class="r">${fmtPaceSec(x.pace)}</td>${an.hasEle ? `<td class="r muted">${fmtPaceSec(x.gap)}</td>` : ''}<td><div class="splitbar" style="width:${Math.max(4, (best / x.pace) ** 3 * 100).toFixed(0)}%${x.pace === best ? ';opacity:1' : ''}"></div></td><td class="r">${x.dz != null ? (x.dz > 0 ? '+' : '') + fmtInt.format(x.dz) : '–'}</td><td class="r">${x.hr ? fmtInt.format(x.hr) : '–'}</td></tr>`).join('') +
+      `</tbody></table></div></section>`;
+  }
+  // pace distribution
+  if (an.paceZones) {
+    const total = an.paceZones.reduce((x, y) => x + y, 0) || 1;
+    const p10 = state.settings.ref10k / 10;
+    const b = PACE_ZONES.map(z => z.f * p10); // Z6|Z5, Z5|Z4, Z4|Z3, Z3|Z2, Z2|Z1
+    const ranges = [`> ${fmtPaceSec(b[4])}`, `${fmtPaceSec(b[3])}–${fmtPaceSec(b[4])}`, `${fmtPaceSec(b[2])}–${fmtPaceSec(b[3])}`, `${fmtPaceSec(b[1])}–${fmtPaceSec(b[2])}`, `${fmtPaceSec(b[0])}–${fmtPaceSec(b[1])}`, `< ${fmtPaceSec(b[0])}`];
+    const pz = ['var(--z1)', 'var(--z2)', 'var(--z3)', 'var(--z4)', 'var(--z5)', 'var(--hr)'];
+    const maxZ = Math.max(...an.paceZones) || 1;
+    low += `<section class="panel"><h2>Distribution de l'allure</h2><div class="zones">` + [5, 4, 3, 2, 1, 0].map(k => `
+      <div class="zone"><span class="zn">Z${k + 1}</span><div><div class="bar"><i style="width:${(an.paceZones[k] / maxZ * 100).toFixed(1)}%;background:${pz[k]}"></i></div><span class="range">${PACE_ZONE_NAMES[k]} · ${ranges[k]} /km</span></div><span class="r">${fmtDur(an.paceZones[k])}</span><span class="r muted">${Math.round(an.paceZones[k] / total * 100)} %</span></div>`).join('') +
+      `</div><p class="muted" style="margin:10px 0 0;font-size:13px">${an.hasEle ? 'Allure ajustée à la pente (VAP). ' : ''}Basée sur un 10 km en ${fmtDur(state.settings.ref10k)}. <a href="#reglages" style="color:var(--accent)">Modifier</a></p></section>`;
+  }
+  // best efforts
+  if (a.sport === 'run' && Object.keys(an.efforts).length) {
+    const ranks = effortRanks();
+    low += `<section class="panel"><h2>Meilleurs efforts</h2><div class="tbl-wrap"><table><thead><tr><th>Distance</th><th class="r">Temps</th><th class="r">Allure</th><th></th></tr></thead><tbody>` +
+      EFFORTS.filter(e => an.efforts[e.d]).map(e => {
+        const ef = an.efforts[e.d]; const list = ranks[e.d] || []; const rank = list.findIndex(x => x.id === a.id) + 1;
+        const badge = rank === 1 ? '<span class="pill pr">Record perso</span>' : rank === 2 ? '<span class="pill pr">2e temps</span>' : rank === 3 ? '<span class="pill pr">3e temps</span>' : '';
+        return `<tr><td>${e.label}</td><td class="r">${fmtDur(ef.time)}</td><td class="r">${fmtPaceSec(ef.time / e.d * 1000)} /km</td><td style="white-space:nowrap">${badge}</td></tr>`;
+      }).join('') + `</tbody></table></div></section>`;
+  }
+  // swim lengths
+  if (an.swim && a.lengths) {
+    const act = a.lengths.filter(l => l.active);
+    const pool = an.swim.pool || 25;
+    low += `<section class="panel"><h2>Longueurs</h2><div class="tbl-wrap"><table><thead><tr><th>#</th><th class="r">Temps</th><th class="r">Allure /100 m</th><th class="r">Mouvements</th></tr></thead><tbody>` +
+      act.map((l, k) => `<tr><td>${k + 1}</td><td class="r">${fmtDur(l.dur)}</td><td class="r">${fmtPaceSec(l.dur / pool * 100)}</td><td class="r">${l.strokes ?? '–'}</td></tr>`).join('') + `</tbody></table></div></section>`;
+  }
+  // waves
+  if (an.waves && an.waves.length) {
+    low += `<section class="panel"><h2>Vagues détectées</h2><p class="muted" style="margin:0 0 8px;font-size:13px">Passages à plus de 10 km/h pendant au moins 3 s. C'est une estimation à partir du GPS.</p><div class="tbl-wrap"><table><thead><tr><th>#</th><th>Heure</th><th class="r">Durée</th><th class="r">Distance</th><th class="r">Vitesse max</th></tr></thead><tbody>` +
+      an.waves.map((w, k) => {
+        let d = 0, vm = 0; for (let i = w.i0 + 1; i <= w.i1; i++) { if (s.lat[i] != null && s.lat[i - 1] != null) d += haversine(s.lat[i - 1], s.lon[i - 1], s.lat[i], s.lon[i]); if (an.v[i] > vm) vm = an.v[i]; }
+        return `<tr><td>${k + 1}</td><td>${new Date(a.start + s.t[w.i0] * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</td><td class="r">${fmtInt.format(w.dur)} s</td><td class="r">${fmtInt.format(d)} m</td><td class="r">${fmt1.format(vm * 3.6)} km/h</td></tr>`;
+      }).join('') + `</tbody></table></div></section>`;
+  }
+  lower.innerHTML = low;
+  if (a.sport === 'run' && an.sig) renderMatches(a, an);
+}
+
+function renderMatches(a, an) {
+  const list = state.acts.filter(b => b.sport === 'run' && (b.id === a.id || sameRoute(an.sig, getAn(b).sig)))
+    .map(b => { const x = getAn(b); return { a: b, pace: x.moving / x.distance * 1000, moving: x.moving, load: x.load }; })
+    .sort((x, y) => y.a.start - x.a.start);
+  const sec = document.createElement('section'); sec.className = 'panel';
+  if (list.length < 2) {
+    sec.innerHTML = `<h2>Courses correspondantes</h2><p class="muted prose" style="margin:0">Aucune autre course sur ce parcours pour l'instant. Foulée regroupe automatiquement les sorties qui suivent le même tracé (même départ, même arrivée, distance à 10 % près). Importez vos anciennes sorties pour voir l'évolution, par exemple l'archive complète de Strava ou de Suunto.</p>`;
+    view.appendChild(sec); return;
+  }
+  const avg = list.reduce((t, x) => t + x.pace, 0) / list.length;
+  const fastest = Math.min(...list.map(x => x.pace)), slowest = Math.max(...list.map(x => x.pace));
+  sec.innerHTML = `<h2>Courses correspondantes</h2><p class="muted" style="margin:0 0 8px">${list.length} sorties sur ce parcours · moyenne ${fmtPaceSec(avg)} /km · la plus rapide ${fmtPaceSec(fastest)} /km</p><div id="m-chart"></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Séance</th><th class="r">Allure</th><th class="r">Écart moy.</th><th class="r">Temps</th><th class="r">Charge</th></tr></thead><tbody>` +
+    list.map(x => { const dlt = Math.round(x.pace - avg); return `<tr${x.a.id === a.id ? ' style="background:var(--sunk)"' : ''}><td>${new Date(x.a.start).toLocaleDateString('fr-FR')}</td><td>${x.a.id === a.id ? `<strong>${esc(x.a.name)}</strong>` : `<a href="#${x.a.id}">${esc(x.a.name)}</a>`}</td><td class="r">${fmtPaceSec(x.pace)} /km</td><td class="r" style="color:${dlt < 0 ? 'var(--good)' : dlt > 0 ? 'var(--hr)' : 'var(--muted)'}">${dlt > 0 ? '+' : dlt < 0 ? '−' : '±'}${Math.abs(dlt)} s/km</td><td class="r">${fmtDur(x.moving)}</td><td class="r">${fmtInt.format(x.load)}</td></tr>`; }).join('') + `</tbody></table></div>`;
+  view.appendChild(sec);
+  // chart: pace per run over time (oldest left), faster = higher
+  const host = sec.querySelector('#m-chart');
+  const pts = [...list].reverse();
+  const W = Math.max(280, host.clientWidth), H = 170, ML = 44, MR = 12, MT = 10, MB = 22;
+  const lo = fastest - 10, hi = slowest + 10;
+  const X = k => ML + (pts.length === 1 ? 0.5 : k / (pts.length - 1)) * (W - ML - MR);
+  const Y = p => MT + (p - lo) / (hi - lo) * (H - MT - MB);
+  let g = '';
+  for (const t of paceTicks(lo, hi)) g += `<line x1="${ML}" x2="${W - MR}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${ML - 6}" y="${Y(t) + 4}" text-anchor="end" fill="var(--muted)" font-size="11">${fmtPaceSec(t)}</text>`;
+  g += `<line x1="${ML}" x2="${W - MR}" y1="${Y(avg)}" y2="${Y(avg)}" stroke="var(--muted)" stroke-dasharray="4 4"/>`;
+  g += `<path d="${pts.map((x, k) => (k ? 'L' : 'M') + X(k).toFixed(1) + ',' + Y(x.pace).toFixed(1)).join('')}" fill="none" stroke="var(--accent)" stroke-opacity=".45" stroke-width="1.5"/>`;
+  pts.forEach((x, k) => { const cur = x.a.id === a.id, best = x.pace === fastest; g += `<circle cx="${X(k)}" cy="${Y(x.pace)}" r="${cur ? 6 : 4}" fill="${cur ? 'var(--hr)' : best ? 'var(--warn)' : 'var(--surface)'}" stroke="${cur ? 'var(--hr)' : best ? 'var(--warn)' : 'var(--accent)'}" stroke-width="1.6"><title>${new Date(x.a.start).toLocaleDateString('fr-FR')} · ${fmtPaceSec(x.pace)} /km</title></circle>`; });
+  g += `<text x="${ML}" y="${H - 6}" fill="var(--muted)" font-size="11">${new Date(pts[0].a.start).toLocaleDateString('fr-FR')}</text><text x="${W - MR}" y="${H - 6}" text-anchor="end" fill="var(--muted)" font-size="11">${new Date(pts[pts.length - 1].a.start).toLocaleDateString('fr-FR')}</text>`;
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" style="width:100%;display:block">${g}</svg>`;
+}
+
+function effortRanks() {
+  const out = {};
+  for (const a of state.acts) {
+    if (a.sport !== 'run') continue;
+    const ef = getAn(a).efforts;
+    for (const d in ef) (out[d] ||= []).push({ id: a.id, time: ef[d].time, start: a.start, name: a.name });
+  }
+  for (const d in out) out[d].sort((x, y) => x.time - y.time);
+  return out;
+}
+
+function renderRecords() {
+  setTab('records');
+  const ranks = effortRanks();
+  let html = exampleBanner() + `<h1>Records en course</h1><p class="muted prose" style="margin:0">Meilleurs temps sur chaque distance, mesurés à l'intérieur de vos sorties (pas seulement les courses officielles).</p>`;
+  if (!Object.keys(ranks).length) html += `<div class="panel empty">Importez des séances de course avec distance pour voir vos records.</div>`;
+  else {
+    html += `<section class="panel"><div class="tbl-wrap"><table><thead><tr><th>Distance</th><th class="r">Record</th><th class="r">Allure</th><th>Séance</th><th class="r">2e</th><th class="r">3e</th></tr></thead><tbody>`;
+    for (const e of EFFORTS) {
+      const l = ranks[e.d]; if (!l) continue;
+      html += `<tr><td><strong>${e.label}</strong></td><td class="r"><strong>${fmtDur(l[0].time)}</strong></td><td class="r">${fmtPaceSec(l[0].time / e.d * 1000)} /km</td><td><a href="#${l[0].id}">${esc(l[0].name)}</a> <span class="muted">${dayMonth.format(l[0].start)}</span></td><td class="r">${l[1] ? fmtDur(l[1].time) : '–'}</td><td class="r">${l[2] ? fmtDur(l[2].time) : '–'}</td></tr>`;
+    }
+    html += `</tbody></table></div></section>`;
+  }
+  view.innerHTML = html;
+}
+
+function fitnessSeries() {
+  if (!state.acts.length) return [];
+  const DAY = 86400000;
+  const loads = new Map();
+  for (const a of state.acts) { const d = new Date(a.start); d.setHours(0, 0, 0, 0); const k = d.getTime(); loads.set(k, (loads.get(k) || 0) + getAn(a).load); }
+  const first = Math.min(...loads.keys());
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const out = []; let ctl = 0, atl = 0;
+  for (let d = first; d <= today.getTime(); d += DAY) {
+    const dd = new Date(d); dd.setHours(0, 0, 0, 0); const key = dd.getTime();
+    const L = loads.get(key) || 0;
+    ctl += (L - ctl) / 42; atl += (L - atl) / 7;
+    out.push({ day: key, load: L, ctl, atl, tsb: ctl - atl });
+    d = key; // DST safe
+  }
+  return out;
+}
+
+function renderFitness() {
+  setTab('forme');
+  const ser = fitnessSeries();
+  const last = ser[ser.length - 1] || { ctl: 0, atl: 0, tsb: 0 };
+  const wk = ser.length > 7 ? ser[ser.length - 8] : ser[0] || last;
+  const delta = v => { const d = Math.round(v); return d === 0 ? 'stable sur 7 jours' : (d > 0 ? '+' : '') + d + ' sur 7 jours'; };
+  const tsbState = last.tsb > 5 ? ['Frais', 'var(--good)'] : last.tsb < -20 ? ['Très chargé', 'var(--hr)'] : last.tsb < -5 ? ['En charge', 'var(--warn)'] : ['Équilibré', 'var(--muted)'];
+  let html = exampleBanner() + `<h1>Forme</h1>
+  <div class="stats">
+    <div class="stat"><span class="label">Condition</span><b>${fmtInt.format(last.ctl)}</b><span class="muted" style="font-size:12px">${delta(last.ctl - wk.ctl)}</span></div>
+    <div class="stat"><span class="label">Fatigue</span><b>${fmtInt.format(last.atl)}</b><span class="muted" style="font-size:12px">${delta(last.atl - wk.atl)}</span></div>
+    <div class="stat"><span class="label">Fraîcheur</span><b style="color:${tsbState[1]}">${last.tsb > 0 ? '+' : ''}${fmtInt.format(last.tsb)}</b><span style="font-size:12px;color:${tsbState[1]}">${tsbState[0]}</span></div>
+  </div>
+  <section class="panel"><div class="row" style="margin-bottom:8px"><h2>Condition, fatigue et fraîcheur</h2><span class="spacer"></span><div class="seg" role="group" aria-label="Période"><button data-r="90" aria-pressed="${(state.range || 90) === 90}">3 mois</button><button data-r="365" aria-pressed="${state.range === 365}">1 an</button><button data-r="0" aria-pressed="${state.range === 0}">Tout</button></div></div>
+  <div class="legend"><span><i style="background:var(--accent)"></i>Condition (42 j)</span><span><i style="background:var(--hr)"></i>Fatigue (7 j)</span><span><i style="background:var(--good)"></i>Fraîcheur</span></div>
+  <div class="readout" id="f-read" style="margin-top:6px"></div>
+  <div id="f-chart" class="charts"></div></section>
+  <section class="panel"><h2>Volume par semaine</h2><div id="w-chart"></div></section>
+  <section class="panel prose"><h2>Comment c'est calculé</h2>
+  <p>Chaque séance reçoit une <strong>charge</strong> (TRIMP de Banister) calculée seconde par seconde à partir de votre fréquence cardiaque, de votre FC de repos et de votre FC max. Sans cardio, la charge est estimée à partir de la durée et du sport.</p>
+  <p>La <strong>condition</strong> est la moyenne lissée de la charge sur 42 jours, la <strong>fatigue</strong> sur 7 jours. La <strong>fraîcheur</strong> est la différence entre les deux : négative quand vous accumulez, positive quand vous récupérez.</p></section>`;
+  view.innerHTML = html;
+  view.querySelectorAll('.seg button[data-r]').forEach(b => b.onclick = () => { state.range = +b.dataset.r; renderFitness(); });
+  const range = state.range ?? 90;
+  const data = range ? ser.slice(-range) : ser;
+  const host = document.getElementById('f-chart');
+  if (data.length < 2) { host.innerHTML = '<p class="muted">Pas encore assez de séances.</p>'; }
+  else {
+    const W = Math.max(280, host.clientWidth), H = 220, ML = 36, MR = 8, MT = 8, MB = 22;
+    const xs = data.map((_, k) => k);
+    const all = data.flatMap(d => [d.ctl, d.atl, d.tsb]);
+    let lo = Math.min(0, ...all), hi = Math.max(...all) * 1.08 || 10;
+    const X = k => ML + k / (data.length - 1) * (W - ML - MR);
+    const Y = v => MT + (1 - (v - lo) / (hi - lo)) * (H - MT - MB);
+    let g = '';
+    for (const t of niceTicks(lo, hi, 4)) g += `<line x1="${ML}" x2="${W - MR}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${ML - 6}" y="${Y(t) + 4}" text-anchor="end">${t}</text>`;
+    g += `<line x1="${ML}" x2="${W - MR}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--muted)" stroke-opacity=".5"/>`;
+    const bw = Math.max(1, (W - ML - MR) / data.length * 0.6);
+    const maxLoad = Math.max(...data.map(d => d.load)) || 1;
+    data.forEach((d, k) => { if (d.load) { const h = d.load / maxLoad * (H - MT - MB) * 0.35; g += `<rect x="${X(k) - bw / 2}" y="${Y(lo) - h}" width="${bw}" height="${h}" fill="var(--muted)" fill-opacity=".22"/>`; } });
+    const line = (key, color, w) => `<path d="${data.map((d, k) => (k ? 'L' : 'M') + X(k).toFixed(1) + ',' + Y(d[key]).toFixed(1)).join('')}" fill="none" stroke="${color}" stroke-width="${w}"/>`;
+    g += line('tsb', 'var(--good)', 1.4) + line('atl', 'var(--hr)', 1.4) + line('ctl', 'var(--accent)', 2.4);
+    const step = Math.ceil(data.length / 6);
+    for (let k = 0; k < data.length; k += step) g += `<text x="${X(k)}" y="${H - 6}" text-anchor="middle">${dayMonth.format(data[k].day)}</text>`;
+    g += `<line class="cross" y1="${MT}" y2="${H - MB}" stroke="var(--ink)" opacity="0"/><circle class="dot" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.5" opacity="0"/>`;
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H); svg.style.width = '100%'; svg.style.display = 'block'; svg.innerHTML = g;
+    svg.querySelectorAll('text').forEach(t => { t.setAttribute('fill', 'var(--muted)'); t.setAttribute('font-size', '11'); });
+    host.appendChild(svg);
+    const cross = svg.querySelector('.cross'), dot = svg.querySelector('.dot'), rd = document.getElementById('f-read');
+    const show = k => {
+      const d = data[k]; cross.setAttribute('x1', X(k)); cross.setAttribute('x2', X(k)); cross.setAttribute('opacity', .35);
+      dot.setAttribute('cx', X(k)); dot.setAttribute('cy', Y(d.ctl)); dot.setAttribute('opacity', 1);
+      rd.innerHTML = `<span><b>${shortDate.format(d.day)}</b></span><span>Condition <b>${fmtInt.format(d.ctl)}</b></span><span>Fatigue <b>${fmtInt.format(d.atl)}</b></span><span>Fraîcheur <b>${fmtInt.format(d.tsb)}</b></span><span>Charge du jour <b>${fmtInt.format(d.load)}</b></span>`;
+    };
+    show(data.length - 1);
+    const mv = ev => { const r = svg.getBoundingClientRect(); const px = (ev.clientX - r.left) / r.width * W; const k = Math.round((px - ML) / (W - ML - MR) * (data.length - 1)); if (k >= 0 && k < data.length) show(k); };
+    host.addEventListener('pointermove', mv); host.addEventListener('pointerdown', mv);
+  }
+  // weekly volume (hours) stacked by sport, last 12 weeks
+  const wh = document.getElementById('w-chart');
+  const ws0 = weekStart(Date.now());
+  const weeks = []; for (let k = 11; k >= 0; k--) weeks.push(weekStart(ws0 - k * 7 * 86400000 + 3600000 * 12));
+  const bySport = weeks.map(w => { const o = {}; for (const a of state.acts) if (weekStart(a.start) === w) o[a.sport] = (o[a.sport] || 0) + getAn(a).moving / 3600; return o; });
+  const sportsPresent = Object.keys(SPORTS).filter(s => bySport.some(o => o[s]));
+  const colors = { run: 'var(--accent)', swim: 'var(--z2)', hike: 'var(--ele)', surf: 'var(--good)', ride: 'var(--warn)', walk: 'var(--z1)', other: 'var(--muted)' };
+  const W2 = Math.max(280, wh.clientWidth), H2 = 180, ML2 = 36, MB2 = 22, MT2 = 8;
+  const maxH = Math.max(1, ...bySport.map(o => Object.values(o).reduce((x, y) => x + y, 0)));
+  const ticks = niceTicks(0, maxH, 3);
+  const top = Math.max(maxH, ticks[ticks.length - 1]);
+  const Y2 = v => MT2 + (1 - v / top) * (H2 - MT2 - MB2);
+  const bw2 = (W2 - ML2 - 8) / weeks.length;
+  let g2 = '';
+  for (const t of ticks) g2 += `<line x1="${ML2}" x2="${W2 - 8}" y1="${Y2(t)}" y2="${Y2(t)}" stroke="var(--line)"/><text x="${ML2 - 6}" y="${Y2(t) + 4}" text-anchor="end" fill="var(--muted)" font-size="11">${t} h</text>`;
+  weeks.forEach((w, k) => {
+    let acc = 0; const x = ML2 + k * bw2 + bw2 * 0.18;
+    for (const sp of sportsPresent) { const v = bySport[k][sp] || 0; if (!v) continue; g2 += `<rect x="${x}" y="${Y2(acc + v)}" width="${bw2 * 0.64}" height="${Y2(acc) - Y2(acc + v)}" fill="${colors[sp]}"><title>${SPORTS[sp].label} : ${fmtDur(v * 3600, false)}</title></rect>`; acc += v; }
+    if (k % 2 === 1 || weeks.length < 8) g2 += `<text x="${x + bw2 * 0.32}" y="${H2 - 6}" text-anchor="middle" fill="var(--muted)" font-size="11">${dayMonth.format(w)}</text>`;
+  });
+  wh.innerHTML = `<div class="legend" style="margin-bottom:6px">${sportsPresent.map(s => `<span><i style="background:${colors[s]};height:10px;width:10px"></i>${SPORTS[s].label}</span>`).join('')}</div><svg viewBox="0 0 ${W2} ${H2}" height="${H2}" style="width:100%;display:block">${g2}</svg>`;
+}
+
+function renderSettings() {
+  setTab('reglages');
+  const st = state.settings;
+  let observed = 0; for (const a of state.acts) { if (a.example) continue; const m = getAn(a).maxHr; if (m && m > observed) observed = m; }
+  const b = zoneBounds(st);
+  view.innerHTML = `<h1>Réglages</h1>
+  <section class="panel"><h2>Fréquence cardiaque</h2><form class="form" id="set-form">
+    <div class="field"><label class="label" for="s-max">FC max (bpm)</label><input id="s-max" type="number" min="120" max="230" value="${st.hrMax}" class="num"><span class="hint">${observed ? `Plus haute valeur relevée dans vos séances : ${observed} bpm.` : 'Le plus haut que vous ayez atteint en effort maximal.'}</span></div>
+    <div class="field"><label class="label" for="s-rest">FC de repos (bpm)</label><input id="s-rest" type="number" min="30" max="100" value="${st.hrRest}" class="num"><span class="hint">Mesurée au réveil, allongé.</span></div>
+    <div class="field"><label class="label" for="s-10k">Temps de référence sur 10 km</label><input id="s-10k" type="text" inputmode="numeric" value="${fmtDur(st.ref10k)}" class="num" placeholder="47:45"><span class="hint">Sert à calculer vos zones d'allure (format mm:ss ou h:mm:ss).</span></div>
+    <div class="field"><label class="label" for="s-k">Formule de charge</label><select id="s-k"><option value="1.92" ${st.trimpK === 1.92 ? 'selected' : ''}>TRIMP coefficient 1,92 (standard hommes)</option><option value="1.67" ${st.trimpK === 1.67 ? 'selected' : ''}>TRIMP coefficient 1,67 (standard femmes)</option></select></div>
+    <div class="field" style="grid-column:1/-1"><span class="label">Début de chaque zone (bpm)</span>
+      <div class="row">${[2, 3, 4, 5].map((z, k) => `<label class="field" for="s-z${z}" style="width:84px"><span class="hint">Z${z}</span><input id="s-z${z}" type="number" min="60" max="230" value="${b[k]}" class="num"></label>`).join('')}</div>
+      <span class="hint">${st.zoneBpm ? 'Zones personnalisées. <button type="button" class="btn small" id="z-reset">Revenir aux zones calculées</button>' : `Calculées à partir de la FC max (${st.zonePct.join(' / ')} %). Vous pouvez reprendre celles de votre montre.`}</span></div>
+    <div class="row"><button class="btn primary" type="submit">Enregistrer</button></div>
+  </form></section>
+  <section class="panel prose"><h2>Vos données</h2>
+    <p>${state.examples ? 'Aucune séance importée pour l’instant.' : `${state.acts.length} séance${state.acts.length > 1 ? 's' : ''} enregistrée${state.acts.length > 1 ? 's' : ''} dans ce navigateur.`} Tout reste sur cet appareil : rien n'est envoyé sur un serveur.${storageNote()}</p>
+    <p>Formats acceptés : .FIT (Garmin, Suunto, Coros, Polar, Wahoo), .GPX, .TCX, et les archives .zip ou .gz qui les contiennent.</p>
+    ${state.examples ? '' : '<div class="confirm" id="wipe-box"><button class="btn danger" id="wipe">Tout effacer</button></div>'}
+  </section>`;
+  document.getElementById('set-form').onsubmit = async ev => {
+    ev.preventDefault();
+    const hrMax = +document.getElementById('s-max').value, hrRest = +document.getElementById('s-rest').value;
+    if (!(hrMax > hrRest + 40)) { toast('La FC max doit dépasser la FC de repos d’au moins 40 bpm.', 4000); return; }
+    const zs = [2, 3, 4, 5].map(z => Math.round(+document.getElementById('s-z' + z).value));
+    if (!zs.every((v, k) => v >= 60 && v <= 230 && (k === 0 || v > zs[k - 1]))) { toast('Les zones doivent être croissantes, entre 60 et 230 bpm.', 4000); return; }
+    const pctZones = zoneBounds({ ...st, hrMax, zoneBpm: null });
+    const sameAsOld = zs.every((v, k) => v === b[k]);
+    const zoneBpm = (sameAsOld && !st.zoneBpm) ? null : (zs.every((v, k) => v === pctZones[k]) ? null : zs);
+    const parts10 = document.getElementById('s-10k').value.trim().split(':').map(Number);
+    const ref10k = parts10.reduce((acc, v) => acc * 60 + v, 0);
+    if (!(parts10.every(v => isFinite(v)) && ref10k >= 1500 && ref10k <= 7200)) { toast('Temps sur 10 km invalide : écrivez par exemple 47:45.', 4000); return; }
+    state.settings = { ...st, hrMax, hrRest, zoneBpm, ref10k, trimpK: +document.getElementById('s-k').value };
+    state.cache.clear(); await DB.setKV('settings', state.settings); toast('Réglages enregistrés. Zones et charge recalculées.', 3000); renderSettings();
+  };
+  const zr = document.getElementById('z-reset');
+  if (zr) zr.onclick = async () => { state.settings = { ...state.settings, zoneBpm: null }; state.cache.clear(); await DB.setKV('settings', state.settings); toast('Zones recalculées depuis la FC max.', 2500); renderSettings(); };
+  const wipe = document.getElementById('wipe');
+  if (wipe) wipe.onclick = () => {
+    const box = document.getElementById('wipe-box');
+    box.innerHTML = `<span>Effacer les ${state.acts.length} séances de ce navigateur ?</span><button class="btn danger" id="wipe-yes">Oui, tout effacer</button><button class="btn" id="wipe-no">Annuler</button>`;
+    document.getElementById('wipe-no').onclick = renderSettings;
+    document.getElementById('wipe-yes').onclick = async () => { for (const a of state.acts) await DB.del(a.id); state.acts = []; state.cache.clear(); toast('Séances effacées.', 2500); renderSettings(); };
+  };
+}
+
+// ---------- Router ----------
+function render() {
+  const h = location.hash.slice(1);
+  if (h.startsWith('a') && /^a\d+-\w+$/.test(h)) renderActivity(h);
+  else if (h === 'forme') renderFitness();
+  else if (h === 'records') renderRecords();
+  else if (h === 'reglages') renderSettings();
+  else renderList();
+}
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+let rzT; let lastW = window.innerWidth;
+window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (Math.abs(window.innerWidth - lastW) > 30) { lastW = window.innerWidth; render(); } }, 200); });
+
+// ---------- Import wiring ----------
+const fileIn = document.getElementById('file-in');
+fileIn.addEventListener('change', () => { importFiles(fileIn.files); fileIn.value = ''; });
+const dropHint = document.getElementById('drop-hint');
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { dragDepth++; dropHint.hidden = false; e.preventDefault(); } });
+window.addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); });
+window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) dropHint.hidden = true; });
+window.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; dropHint.hidden = true; if (e.dataTransfer?.files?.length) importFiles(e.dataTransfer.files); });
+
+// expose for tests
+window.__foulee = { state, parseGPX, parseTCX, parseFIT, analyze, normalize, readAny };
+
+await loadAll();
+render();
+</script>
+</body>
+</html>
