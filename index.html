@@ -65,6 +65,11 @@ nav.tabs a[aria-current="page"] { color: var(--ink); background: var(--sunk); }
 .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 500; white-space: nowrap; }
 .btn:hover { border-color: var(--muted); }
 .top .btn.primary { margin-left: auto; }
+.sync-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); text-decoration: none; padding: 4px 8px; border-radius: 8px; white-space: nowrap; }
+.sync-badge:not([hidden]) + .btn.primary { margin-left: 0; }
+.sync-badge i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.sync-badge.ok i { background: var(--good); } .sync-badge.busy i { background: var(--warn); } .sync-badge.err i { background: var(--hr); }
+.sync-badge:hover { background: var(--sunk); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.danger { color: var(--hr); }
 .btn.small { padding: 4px 9px; font-size: 13px; }
@@ -189,6 +194,7 @@ td a { color: var(--accent); text-decoration: none; }
       <a href="#records" data-tab="records">Records</a>
       <a href="#reglages" data-tab="reglages">Réglages</a>
     </nav>
+    <a class="sync-badge off" id="sync-badge" href="#reglages" hidden><i></i><span>Se connecter</span></a>
     <label class="btn primary" for="file-in">
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v9M4 7l4 4 4-4M2 14h12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       Importer
@@ -706,6 +712,166 @@ const DB = {
   async setKV(k, v) { if (this.ok) try { await this.tx('kv', 'readwrite', os => os.put(v, k)); } catch {} },
 };
 
+
+// ===================================================================
+// Cloud sync (Supabase): séances + réglages, privés par compte
+// ===================================================================
+const SUPABASE_URL = '';   // ex. https://xxxx.supabase.co
+const SUPABASE_KEY = '';   // clé publique (anon / publishable), jamais la clé secrète
+const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js';
+
+async function gzipJson(obj) {
+  const stream = new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Blob([await new Response(stream).arrayBuffer()], { type: 'application/gzip' });
+}
+async function gunzipJson(blob) {
+  const stream = blob.stream().pipeThrough(new DecompressionStream('gzip'));
+  return JSON.parse(await new Response(stream).text());
+}
+function loadScript(src) {
+  return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('script')); document.head.appendChild(el); });
+}
+
+const Sync = {
+  sb: null, user: null, busy: false, again: false, lastSync: null, error: null,
+  get configured() { return !!(SUPABASE_URL && SUPABASE_KEY); },
+  async init() {
+    if (!this.configured) return;
+    try {
+      if (!window.supabase) await loadScript(SUPABASE_JS);
+      this.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } });
+      const { data } = await this.sb.auth.getSession();
+      this.user = data.session?.user || null;
+      if (location.search.includes('code=')) history.replaceState(null, '', location.pathname + location.hash);
+      this.sb.auth.onAuthStateChange((ev, session) => {
+        const was = this.user?.id; this.user = session?.user || null;
+        if (this.user && this.user.id !== was) { this.run(); }
+        updateSyncBadge();
+      });
+      updateSyncBadge();
+      if (this.user) await this.run();
+    } catch (e) { this.error = 'Service de synchro injoignable.'; console.warn(e); updateSyncBadge(); }
+  },
+  async sendLink(email) {
+    const { error } = await this.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
+    if (error) throw error;
+  },
+  async signOut() { await this.sb.auth.signOut(); this.user = null; this.lastSync = null; updateSyncBadge(); },
+  path(id) { return `${this.user.id}/${id}.json.gz`; },
+  meta(a) { const an = getAn(a); return { distance: an.distance, moving: an.moving, file: a.file, format: a.format }; },
+  // queue a full sync; coalesces calls made while a sync runs
+  async run() {
+    if (!this.sb || !this.user) return;
+    if (this.busy) { this.again = true; return; }
+    this.busy = true; this.error = null; updateSyncBadge();
+    let changed = false;
+    try {
+      do { this.again = false; changed = (await this.once()) || changed; } while (this.again);
+      this.lastSync = new Date();
+    } catch (e) { console.warn(e); this.error = 'Synchro interrompue : ' + (e.message || e); }
+    this.busy = false; updateSyncBadge();
+    if (changed) { state.cache.clear(); render(); }
+  },
+  async once() {
+    const sb = this.sb; let changed = false;
+    // settings
+    const { data: srow } = await sb.from('settings').select('data, updated_at').maybeSingle();
+    const localSetT = state.settings.updatedAt || 0;
+    if (srow && Date.parse(srow.updated_at) > localSetT) { state.settings = { ...DEFAULT_SETTINGS, ...srow.data, updatedAt: Date.parse(srow.updated_at) }; await DB.setKV('settings', state.settings); changed = true; }
+    else if (!srow || localSetT > Date.parse(srow.updated_at)) {
+      const t = new Date(localSetT || Date.now()).toISOString();
+      const { error } = await sb.from('settings').upsert({ user_id: this.user.id, data: state.settings, updated_at: t });
+      if (error) throw error;
+    }
+    // pending deletions made offline
+    const pend = (await DB.getKV('pendingDeletes')) || [];
+    for (const id of pend) await this.remoteDelete(id);
+    if (pend.length) await DB.setKV('pendingDeletes', []);
+    // activities
+    const remote = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb.from('activities').select('id, start_at, sport, name, updated_at, deleted').range(from, from + 999);
+      if (error) throw error;
+      remote.push(...data); if (data.length < 1000) break;
+    }
+    const rmap = new Map(remote.map(r => [r.id, r]));
+    const local = new Map(state.acts.map(a => [a.id, a]));
+    const todo = [];
+    for (const r of remote) {
+      const a = local.get(r.id);
+      if (r.deleted) { if (a) { await DB.del(a.id); state.acts = state.acts.filter(x => x.id !== a.id); changed = true; } continue; }
+      if (!a) { if (!state.acts.some(b => b.sport === r.sport && Math.abs(b.start - Date.parse(r.start_at)) <= 120000)) todo.push(['down', r]); continue; }
+      const rt = Date.parse(r.updated_at), lt = a.updatedAt || a.importedAt || 0;
+      if (r.name !== a.name) { if (rt > lt) { a.name = r.name; a.updatedAt = rt; await DB.put(a); changed = true; } else todo.push(['rename', a]); }
+    }
+    for (const a of state.acts) if (!rmap.has(a.id) && !a.example) todo.push(['up', a]);
+    let k = 0;
+    for (const [op, x] of todo) {
+      k++; if (todo.length > 3) setSyncProgress(`${k}/${todo.length}`);
+      if (op === 'down') {
+        const { data, error } = await sb.storage.from('activities').download(this.path(x.id));
+        if (error) { console.warn('download', x.id, error); continue; }
+        const a = await gunzipJson(data);
+        a.name = x.name || a.name; a.updatedAt = Date.parse(x.updated_at);
+        state.acts.push(a); await DB.put(a); changed = true;
+      } else if (op === 'up') {
+        const { error: e1 } = await sb.storage.from('activities').upload(this.path(x.id), await gzipJson(x), { upsert: true, contentType: 'application/gzip' });
+        if (e1) throw e1;
+        const { error: e2 } = await sb.from('activities').upsert({ user_id: this.user.id, id: x.id, start_at: new Date(x.start).toISOString(), sport: x.sport, name: x.name, meta: this.meta(x), updated_at: new Date(x.updatedAt || x.importedAt || Date.now()).toISOString(), deleted: false });
+        if (e2) throw e2;
+      } else if (op === 'rename') {
+        const { error } = await sb.from('activities').update({ name: x.name, updated_at: new Date(x.updatedAt || Date.now()).toISOString() }).eq('id', x.id);
+        if (error) throw error;
+      }
+    }
+    setSyncProgress('');
+    return changed;
+  },
+  async remoteDelete(id) {
+    await this.sb.from('activities').update({ deleted: true, updated_at: new Date().toISOString() }).eq('id', id);
+    await this.sb.storage.from('activities').remove([this.path(id)]);
+  },
+  async deleted(ids) {
+    if (!this.configured) return;
+    if (this.sb && this.user) { try { for (const id of ids) await this.remoteDelete(id); return; } catch (e) { console.warn(e); } }
+    const pend = (await DB.getKV('pendingDeletes')) || []; await DB.setKV('pendingDeletes', [...pend, ...ids]);
+  },
+};
+let syncProgress = '';
+function setSyncProgress(t) { syncProgress = t; updateSyncBadge(); }
+function updateSyncBadge() {
+  const el = document.getElementById('sync-badge'); if (!el) return;
+  if (!Sync.configured) { el.hidden = true; return; }
+  el.hidden = false;
+  let txt, cls;
+  if (!Sync.user) { txt = 'Se connecter'; cls = 'off'; }
+  else if (Sync.busy) { txt = 'Synchro…' + (syncProgress ? ' ' + syncProgress : ''); cls = 'busy'; }
+  else if (Sync.error) { txt = 'Synchro en erreur'; cls = 'err'; }
+  else { txt = 'Synchronisé'; cls = 'ok'; }
+  el.className = 'sync-badge ' + cls; el.querySelector('span').textContent = txt;
+  el.title = Sync.error || (Sync.lastSync ? 'Dernière synchro à ' + Sync.lastSync.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '');
+  if (location.hash === '#reglages' && document.getElementById('acct')) renderAccount();
+}
+function renderAccount() {
+  const box = document.getElementById('acct'); if (!box) return;
+  if (!Sync.configured) { box.innerHTML = '<p class="muted">La synchro en ligne n’est pas encore configurée.</p>'; return; }
+  if (!Sync.sb) { box.innerHTML = `<p class="muted">${Sync.error || 'Chargement…'}</p>`; return; }
+  if (!Sync.user) {
+    box.innerHTML = `<p>Connectez-vous pour retrouver vos séances sur tous vos appareils. Vous recevrez un lien par e-mail, sans mot de passe.</p>
+      <form class="row" id="login-form"><input id="login-email" type="email" required autocomplete="email" placeholder="vous@exemple.fr" style="flex:1;min-width:200px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)"><button class="btn primary" type="submit">Recevoir le lien</button></form>`;
+    document.getElementById('login-form').onsubmit = async ev => {
+      ev.preventDefault(); const email = document.getElementById('login-email').value.trim();
+      try { await Sync.sendLink(email); box.innerHTML = `<p>Lien envoyé à <strong>${esc(email)}</strong>. Ouvrez-le sur cet appareil pour vous connecter.</p>`; }
+      catch (e) { toast('Envoi impossible : ' + (e.message || e), 6000); }
+    };
+    return;
+  }
+  box.innerHTML = `<p>Connecté avec <strong>${esc(Sync.user.email)}</strong>. ${Sync.busy ? 'Synchro en cours…' : Sync.error ? esc(Sync.error) : Sync.lastSync ? 'Dernière synchro à ' + Sync.lastSync.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.' : ''}</p>
+    <div class="row"><button class="btn" id="sync-now" type="button">Synchroniser maintenant</button><button class="btn" id="sign-out" type="button">Se déconnecter</button></div>`;
+  document.getElementById('sync-now').onclick = () => Sync.run();
+  document.getElementById('sign-out').onclick = async () => { await Sync.signOut(); renderAccount(); };
+}
+
 // ===================================================================
 // Example data (shown only while nothing is imported)
 // ===================================================================
@@ -887,6 +1053,7 @@ async function importFiles(fileList) {
   if (dup) parts.push(`${dup} déjà présente${dup > 1 ? 's' : ''}`);
   if (errors.length) parts.push(`${errors.length} fichier${errors.length > 1 ? 's' : ''} non lu${errors.length > 1 ? 's' : ''} (${errors.slice(0, 2).join(' ; ')}${errors.length > 2 ? '…' : ''})`);
   toast((parts.join(', ') || 'Aucune séance trouvée') + '.' + storageNote(), errors.length ? 9000 : 4500);
+  if (added) Sync.run();
   if (added === 1 && lastId) location.hash = '#' + lastId; else { if (location.hash !== '#seances') location.hash = '#seances'; else render(); }
 }
 
@@ -1189,14 +1356,14 @@ function renderActivity(id) {
 
   // title edit
   const ti = document.getElementById('title-in');
-  if (ti && !a.example) ti.onchange = async () => { a.name = ti.value.trim() || defaultName(a.sport, a.start); ti.value = a.name; await DB.put(a); toast('Nom enregistré.', 2000); };
+  if (ti && !a.example) ti.onchange = async () => { a.name = ti.value.trim() || defaultName(a.sport, a.start); ti.value = a.name; a.updatedAt = Date.now(); await DB.put(a); toast('Nom enregistré.', 2000); Sync.run(); };
   const delBtn = document.getElementById('del');
   if (delBtn) delBtn.onclick = () => {
     const box = document.getElementById('del-box');
     box.innerHTML = `<span>Supprimer définitivement ?</span><button class="btn small danger" id="del-yes">Oui, supprimer</button><button class="btn small" id="del-no">Annuler</button>`;
     document.getElementById('del-no').onclick = () => renderActivity(id);
     document.getElementById('del-yes').onclick = async () => {
-      await DB.del(a.id); state.acts = state.acts.filter(x => x.id !== a.id); state.cache.delete(a.id);
+      await DB.del(a.id); state.acts = state.acts.filter(x => x.id !== a.id); state.cache.delete(a.id); Sync.deleted([a.id]);
       toast('Séance supprimée.', 2500); location.hash = '#seances';
     };
   };
@@ -1519,8 +1686,9 @@ function renderSettings() {
       <span class="hint">${st.zoneBpm ? 'Zones personnalisées. <button type="button" class="btn small" id="z-reset">Revenir aux zones calculées</button>' : `Calculées à partir de la FC max (${st.zonePct.join(' / ')} %). Vous pouvez reprendre celles de votre montre.`}</span></div>
     <div class="row"><button class="btn primary" type="submit">Enregistrer</button></div>
   </form></section>
+  <section class="panel prose"><h2>Compte et synchro</h2><div id="acct"></div></section>
   <section class="panel prose"><h2>Vos données</h2>
-    <p>${state.examples ? 'Aucune séance importée pour l’instant.' : `${state.acts.length} séance${state.acts.length > 1 ? 's' : ''} enregistrée${state.acts.length > 1 ? 's' : ''} dans ce navigateur.`} Tout reste sur cet appareil : rien n'est envoyé sur un serveur.${storageNote()}</p>
+    <p>${state.examples ? 'Aucune séance importée pour l’instant.' : `${state.acts.length} séance${state.acts.length > 1 ? 's' : ''} enregistrée${state.acts.length > 1 ? 's' : ''} dans ce navigateur.`} ${Sync.user ? 'Elles sont aussi enregistrées dans votre compte, visibles de vous seul.' : 'Tout reste sur cet appareil : rien n’est envoyé sur un serveur.'}${storageNote()}</p>
     <p>Formats acceptés : .FIT (Garmin, Suunto, Coros, Polar, Wahoo), .GPX, .TCX, et les archives .zip ou .gz qui les contiennent.</p>
     ${state.examples ? '' : '<div class="confirm" id="wipe-box"><button class="btn danger" id="wipe">Tout effacer</button></div>'}
   </section>`;
@@ -1537,16 +1705,18 @@ function renderSettings() {
     const ref10k = parts10.reduce((acc, v) => acc * 60 + v, 0);
     if (!(parts10.every(v => isFinite(v)) && ref10k >= 1500 && ref10k <= 7200)) { toast('Temps sur 10 km invalide : écrivez par exemple 47:45.', 4000); return; }
     state.settings = { ...st, hrMax, hrRest, zoneBpm, ref10k, trimpK: +document.getElementById('s-k').value };
-    state.cache.clear(); await DB.setKV('settings', state.settings); toast('Réglages enregistrés. Zones et charge recalculées.', 3000); renderSettings();
+    state.settings.updatedAt = Date.now();
+    state.cache.clear(); await DB.setKV('settings', state.settings); toast('Réglages enregistrés. Zones et charge recalculées.', 3000); renderSettings(); Sync.run();
   };
+  renderAccount();
   const zr = document.getElementById('z-reset');
-  if (zr) zr.onclick = async () => { state.settings = { ...state.settings, zoneBpm: null }; state.cache.clear(); await DB.setKV('settings', state.settings); toast('Zones recalculées depuis la FC max.', 2500); renderSettings(); };
+  if (zr) zr.onclick = async () => { state.settings = { ...state.settings, zoneBpm: null, updatedAt: Date.now() }; Sync.run(); state.cache.clear(); await DB.setKV('settings', state.settings); toast('Zones recalculées depuis la FC max.', 2500); renderSettings(); };
   const wipe = document.getElementById('wipe');
   if (wipe) wipe.onclick = () => {
     const box = document.getElementById('wipe-box');
-    box.innerHTML = `<span>Effacer les ${state.acts.length} séances de ce navigateur ?</span><button class="btn danger" id="wipe-yes">Oui, tout effacer</button><button class="btn" id="wipe-no">Annuler</button>`;
+    box.innerHTML = `<span>Effacer les ${state.acts.length} séances${Sync.user ? ' de cet appareil et de votre compte' : ' de ce navigateur'} ?</span><button class="btn danger" id="wipe-yes">Oui, tout effacer</button><button class="btn" id="wipe-no">Annuler</button>`;
     document.getElementById('wipe-no').onclick = renderSettings;
-    document.getElementById('wipe-yes').onclick = async () => { for (const a of state.acts) await DB.del(a.id); state.acts = []; state.cache.clear(); toast('Séances effacées.', 2500); renderSettings(); };
+    document.getElementById('wipe-yes').onclick = async () => { const ids = state.acts.map(a => a.id); for (const a of state.acts) await DB.del(a.id); Sync.deleted(ids); state.acts = []; state.cache.clear(); toast('Séances effacées.', 2500); renderSettings(); };
   };
 }
 
@@ -1578,6 +1748,7 @@ window.__foulee = { state, parseGPX, parseTCX, parseFIT, analyze, normalize, rea
 
 await loadAll();
 render();
+Sync.init();
 </script>
 </body>
 </html>
