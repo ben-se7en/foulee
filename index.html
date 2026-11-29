@@ -1725,14 +1725,14 @@ function renderRecords() {
   if (editing) {
     html += `<form id="off-form"><div class="tbl-wrap"><table class="edit"><thead><tr><th>Distance</th><th>Temps</th><th>Date</th><th>Course</th></tr></thead><tbody>`;
     for (const e of OFFICIAL) {
-      const o = off[e.d] || {};
+      const o = (state.prefill && state.prefill[e.d]) || off[e.d] || {};
       html += `<tr><td><strong>${e.label}</strong></td>
         <td><input class="num" name="t${e.d}" value="${o.time ? fmtDur(o.time) : ''}" placeholder="${e.d >= 21000 ? 'h:mm:ss' : 'mm:ss'}" inputmode="numeric" aria-label="Temps ${e.label}" style="width:96px"></td>
         <td><input type="date" name="d${e.d}" value="${o.date || ''}" aria-label="Date ${e.label}"></td>
         <td><input name="r${e.d}" value="${esc(o.race || '')}" placeholder="Nom de la course" aria-label="Course ${e.label}" style="min-width:160px;width:100%"></td></tr>`;
     }
-    html += `</tbody></table></div><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Enregistrer</button><button class="btn" type="button" id="off-cancel">Annuler</button>
-      <label class="muted" style="font-size:13px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="off-ref" checked> Utiliser le 10 km pour les zones d’allure</label></div></form>`;
+    html += `</tbody></table></div>${state.prefill ? '<p class="muted" style="font-size:13px;margin:10px 0 0">Valeurs reprises de Strava : vérifiez-les puis enregistrez.</p>' : ''}<div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Enregistrer</button><button class="btn" type="button" id="off-cancel">Annuler</button>
+      <label class="muted" style="font-size:13px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="off-ref" ${state.prefill ? '' : 'checked'}> Utiliser le 10 km pour les zones d’allure</label></div></form>`;
   } else {
     html += `<div class="tbl-wrap"><table><thead><tr><th>Distance</th><th class="r">Temps</th><th class="r">Allure</th><th>Date</th><th>Course</th></tr></thead><tbody>`;
     for (const e of OFFICIAL) {
@@ -1754,7 +1754,7 @@ function renderRecords() {
   html += `</tbody></table></div></section>`;
   view.innerHTML = html;
   const ed = document.getElementById('off-edit'); if (ed) ed.onclick = () => { state.editOfficial = true; renderRecords(); };
-  const cancel = document.getElementById('off-cancel'); if (cancel) cancel.onclick = () => { state.editOfficial = false; renderRecords(); };
+  const cancel = document.getElementById('off-cancel'); if (cancel) cancel.onclick = () => { state.editOfficial = false; state.prefill = null; renderRecords(); };
   const form = document.getElementById('off-form');
   if (form) form.onsubmit = async ev => {
     ev.preventDefault();
@@ -1767,7 +1767,7 @@ function renderRecords() {
     }
     const st = { ...state.settings, official: next, updatedAt: Date.now() };
     if (document.getElementById('off-ref')?.checked && next[10000]) st.ref10k = next[10000].time;
-    state.settings = st; state.editOfficial = false; state.cache.clear();
+    state.settings = st; state.editOfficial = false; state.prefill = null; state.cache.clear();
     await DB.setKV('settings', st); Sync.run();
     toast('Records officiels enregistrés.', 2500); renderRecords();
   };
@@ -1893,7 +1893,7 @@ function renderSettings() {
     <p>${state.examples ? 'Aucune séance importée pour l’instant.' : `${state.acts.length} séance${state.acts.length > 1 ? 's' : ''} enregistrée${state.acts.length > 1 ? 's' : ''} dans ce navigateur.`} ${Sync.user ? 'Elles sont aussi enregistrées dans votre compte, visibles de vous seul.' : 'Tout reste sur cet appareil : rien n’est envoyé sur un serveur.'}${storageNote()}</p>
     <p>Formats acceptés : .FIT (Garmin, Suunto, Coros, Polar, Wahoo), .GPX, .TCX, et les archives .zip ou .gz qui les contiennent. Pour Strava, importez l’archive complète (export_….zip) : les séances sans fichier y sont reprises à partir de leur résumé.</p>
     <div id="last-import"></div>
-    <p class="muted" style="font-size:12px">Version de l’app : 29 nov., 15 h 40.</p>
+    <p class="muted" style="font-size:12px">Version de l’app : 29 nov., 15 h 55.</p>
     ${state.examples ? '' : '<div class="confirm" id="wipe-box"><button class="btn danger" id="wipe">Tout effacer</button></div>'}
   </section>`;
   DB.getKV('lastImport').then(li => {
@@ -1935,6 +1935,14 @@ function render() {
   if (h.startsWith('a') && /^a\d+-\w+$/.test(h)) renderActivity(h);
   else if (h === 'forme') renderFitness();
   else if (h === 'records') renderRecords();
+  else if (h.startsWith('records?')) {
+    // pre-filled official records link: #records?t5000=22:25&d5000=2024-10-27&r5000=Nom…  (shown in the edit form, saved only on « Enregistrer »)
+    const q = new URLSearchParams(h.slice(8)), pre = {};
+    for (const e of OFFICIAL) { const t = parseDur(q.get('t' + e.d)); if (t) pre[e.d] = { time: t, date: q.get('d' + e.d) || '', race: q.get('r' + e.d) || '' }; }
+    state.prefill = pre; state.editOfficial = true;
+    history.replaceState(null, '', location.pathname + location.search + '#records');
+    renderRecords();
+  }
   else if (h === 'reglages') renderSettings();
   else renderList();
 }
