@@ -431,6 +431,34 @@ async function unzip(bytes) {
 }
 
 // Returns array of {name, raw|error}
+function parseCsv(text) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+function stravaCsvIndex(text) {
+  const rows = parseCsv(text.replace(/^﻿/, ''));
+  if (rows.length < 2) return null;
+  const h = rows[0].map(x => x.trim().toLowerCase());
+  const col = re => h.findIndex(x => re.test(x));
+  const iName = col(/^(activity name|nom de l.activit)/), iType = col(/^(activity type|type d.activit)/), iFile = col(/^(filename|nom du fichier)/);
+  if (iFile < 0) return null;
+  const map = new Map();
+  for (const r of rows.slice(1)) {
+    const fn = (r[iFile] || '').trim(); if (!fn) continue;
+    map.set(fn.split('/').pop().toLowerCase(), { name: iName >= 0 ? (r[iName] || '').trim() : '', type: iType >= 0 ? r[iType] : '' });
+  }
+  return map;
+}
+function importProgress(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.hidden = false; }
 async function readAny(name, bytes, depth = 0) {
   const lower = name.toLowerCase();
   try {
@@ -438,9 +466,17 @@ async function readAny(name, bytes, depth = 0) {
       if (depth > 2) return [];
       const entries = await unzip(bytes);
       const out = [];
-      for (const e of entries) {
-        if (!/\.(fit|gpx|tcx|zip|gz)$/i.test(e.name)) continue;
-        out.push(...await readAny(e.name.split('/').pop(), await e.get(), depth + 1));
+      // Strava archive: activities.csv gives the real titles and sport of each file
+      const csvEntry = entries.find(e => /(^|\/)activities\.csv$/i.test(e.name));
+      const titles = csvEntry ? stravaCsvIndex(new TextDecoder().decode(await csvEntry.get())) : null;
+      const files = entries.filter(e => /\.(fit|gpx|tcx|zip|gz)$/i.test(e.name));
+      let k = 0;
+      for (const e of files) {
+        k++; if (files.length > 3) importProgress(`Lecture de l’archive : ${k} / ${files.length}`);
+        const res = await readAny(e.name.split('/').pop(), await e.get(), depth + 1);
+        const t = titles && titles.get(e.name.split('/').pop().toLowerCase());
+        if (t) for (const r of res) if (r.raw) { if (t.name) r.raw.name = t.name; const sp = sportFromText(t.type); if (sp !== 'other' || r.raw.sport === 'other') r.raw.sport = sp; }
+        out.push(...res);
       }
       if (!out.length) return [{ name, error: 'aucune séance dans l’archive' }];
       return out;
