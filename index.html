@@ -524,7 +524,8 @@ async function readAny(name, bytes, depth = 0) {
       const csvRows = csvEntry ? stravaCsvRows(new TextDecoder().decode(await csvEntry.get())) : null;
       const titles = csvRows ? new Map(csvRows.filter(x => x.file).map(x => [x.file, x])) : null;
       const readOk = new Set();
-      const files = entries.filter(e => /\.(fit|gpx|tcx|zip|gz)$/i.test(e.name));
+      // Strava archives also hold planned routes (routes/1.gpx…) which are not activities
+      const files = entries.filter(e => /\.(fit|gpx|tcx|zip|gz)$/i.test(e.name) && !(csvRows && /(^|\/)routes\//i.test(e.name)));
       let k = 0;
       for (const e of files) {
         k++; if (files.length > 3) importProgress(`Lecture de l’archive : ${k} / ${files.length}`);
@@ -905,7 +906,12 @@ const Sync = {
     const todo = [];
     for (const r of remote) {
       const a = local.get(r.id);
-      if (r.deleted) { if (a) { await DB.del(a.id); state.acts = state.acts.filter(x => x.id !== a.id); changed = true; } continue; }
+      if (r.deleted) {
+        // deleted elsewhere; but an activity imported again here after that deletion wins and goes back up
+        if (a && (a.importedAt || 0) > Date.parse(r.updated_at)) { todo.push(['up', a]); continue; }
+        if (a) { await DB.del(a.id); state.acts = state.acts.filter(x => x.id !== a.id); changed = true; }
+        continue;
+      }
       if (!a) { if (!state.acts.some(b => b.sport === r.sport && Math.abs(b.start - Date.parse(r.start_at)) <= 120000)) todo.push(['down', r]); continue; }
       const rt = Date.parse(r.updated_at), lt = a.updatedAt || a.importedAt || 0;
       if (r.name !== a.name) { if (rt > lt) { a.name = r.name; a.updatedAt = rt; await DB.put(a); changed = true; } else todo.push(['rename', a]); }
