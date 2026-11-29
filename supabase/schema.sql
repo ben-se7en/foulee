@@ -39,3 +39,9 @@ create policy "activities files: own folder" on storage.objects
   for all to authenticated
   using (bucket_id = 'activities' and (storage.foldername(name))[1] = auth.uid()::text)
   with check (bucket_id = 'activities' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Les projets Supabase récents n'exposent plus automatiquement les nouvelles tables :
+-- on donne explicitement l'accès aux utilisateurs connectés (les règles RLS ci-dessus s'appliquent toujours).
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.activities to authenticated;
+grant select, insert, update, delete on public.settings to authenticated;
