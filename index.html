@@ -850,26 +850,43 @@ function updateSyncBadge() {
   else { txt = 'Synchronisé'; cls = 'ok'; }
   el.className = 'sync-badge ' + cls; el.querySelector('span').textContent = txt;
   el.title = Sync.error || (Sync.lastSync ? 'Dernière synchro à ' + Sync.lastSync.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '');
-  if (location.hash === '#reglages' && document.getElementById('acct')) renderAccount();
+  const acct = document.getElementById('acct');
+  if (location.hash === '#reglages' && acct && ![...acct.querySelectorAll('input')].some(i => i.value)) renderAccount();
 }
 function renderAccount() {
   const box = document.getElementById('acct'); if (!box) return;
   if (!Sync.configured) { box.innerHTML = '<p class="muted">La synchro en ligne n’est pas encore configurée.</p>'; return; }
   if (!Sync.sb) { box.innerHTML = `<p class="muted">${Sync.error || 'Chargement…'}</p>`; return; }
+  const inp = 'style="flex:1;min-width:180px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)"';
   if (!Sync.user) {
-    box.innerHTML = `<p>Connectez-vous pour retrouver vos séances sur tous vos appareils. Vous recevrez un lien par e-mail, sans mot de passe.</p>
-      <form class="row" id="login-form"><input id="login-email" type="email" required autocomplete="email" placeholder="vous@exemple.fr" style="flex:1;min-width:200px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)"><button class="btn primary" type="submit">Recevoir le lien</button></form>`;
+    box.innerHTML = `<p>Connectez-vous pour retrouver vos séances sur tous vos appareils.</p>
+      <form class="row" id="login-form"><input id="login-email" type="email" required autocomplete="email" placeholder="vous@exemple.fr" ${inp}><input id="login-pass" type="password" autocomplete="current-password" placeholder="Mot de passe" ${inp}><button class="btn primary" type="submit">Se connecter</button></form>
+      <p class="muted" style="font-size:13px;margin-top:8px">Pas encore de mot de passe ? Laissez le champ vide pour recevoir un lien de connexion par e-mail (2 envois par heure au maximum).</p>`;
     document.getElementById('login-form').onsubmit = async ev => {
-      ev.preventDefault(); const email = document.getElementById('login-email').value.trim();
-      try { await Sync.sendLink(email); box.innerHTML = `<p>Lien envoyé à <strong>${esc(email)}</strong>. Ouvrez-le sur cet appareil pour vous connecter.</p>`; }
-      catch (e) { toast('Envoi impossible : ' + (e.message || e), 6000); }
+      ev.preventDefault();
+      const email = document.getElementById('login-email').value.trim(), password = document.getElementById('login-pass').value;
+      try {
+        if (password) { const { error } = await Sync.sb.auth.signInWithPassword({ email, password }); if (error) throw error; }
+        else { await Sync.sendLink(email); box.innerHTML = `<p>Lien envoyé à <strong>${esc(email)}</strong>. Ouvrez-le sur cet appareil pour vous connecter.</p>`; }
+      } catch (e) {
+        const m = String(e.message || e);
+        toast(/invalid login/i.test(m) ? 'E-mail ou mot de passe incorrect.' : /rate limit/i.test(m) ? 'Trop d’e-mails envoyés : réessayez dans une heure, ou connectez-vous avec un mot de passe.' : 'Connexion impossible : ' + m, 7000);
+      }
     };
     return;
   }
   box.innerHTML = `<p>Connecté avec <strong>${esc(Sync.user.email)}</strong>. ${Sync.busy ? 'Synchro en cours…' : Sync.error ? esc(Sync.error) : Sync.lastSync ? 'Dernière synchro à ' + Sync.lastSync.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.' : ''}</p>
-    <div class="row"><button class="btn" id="sync-now" type="button">Synchroniser maintenant</button><button class="btn" id="sign-out" type="button">Se déconnecter</button></div>`;
+    <div class="row"><button class="btn" id="sync-now" type="button">Synchroniser maintenant</button><button class="btn" id="sign-out" type="button">Se déconnecter</button></div>
+    <form class="row" id="pass-form" style="margin-top:12px"><input id="new-pass" type="password" autocomplete="new-password" minlength="8" required placeholder="Nouveau mot de passe (8 caractères min.)" ${inp}><button class="btn" type="submit">Définir le mot de passe</button></form>
+    <p class="muted" style="font-size:13px;margin-top:6px">Avec un mot de passe, vous vous connectez sur vos autres appareils sans attendre d’e-mail.</p>`;
   document.getElementById('sync-now').onclick = () => Sync.run();
   document.getElementById('sign-out').onclick = async () => { await Sync.signOut(); renderAccount(); };
+  document.getElementById('pass-form').onsubmit = async ev => {
+    ev.preventDefault();
+    const { error } = await Sync.sb.auth.updateUser({ password: document.getElementById('new-pass').value });
+    if (error) toast('Mot de passe non enregistré : ' + error.message, 6000);
+    else { toast('Mot de passe enregistré.', 3000); renderAccount(); }
+  };
 }
 
 // ===================================================================
