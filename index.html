@@ -192,6 +192,9 @@ table.edit input { border: 1px solid var(--line-strong); background: var(--surfa
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.m-box { margin: 0 0 6px auto; width: fit-content; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px 12px; display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; }
+.m-box b { font-family: var(--f-display); font-size: 18px; }
+@media (max-width: 640px) { .m-box { margin-left: 0; } }
 .confirm { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .empty { padding: 28px; text-align: center; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) { .act, .btn, .chip { transition: background-color .12s, border-color .12s; } }
@@ -1109,8 +1112,8 @@ function routeSig(s, ok) {
   const n = s.t.length, total = s.dist[n - 1];
   if (!(total > 500)) return null;
   const pts = []; let j = 0;
-  for (let k = 0; k <= 24; k++) {
-    const target = total * k / 24;
+  for (let k = 0; k <= 59; k++) {
+    const target = total * k / 59;
     while (j < n - 1 && (s.dist[j] < target || s.lat[j] == null)) j++;
     let q = j; while (q > 0 && s.lat[q] == null) q--;
     if (s.lat[q] == null) return null;
@@ -1118,12 +1121,27 @@ function routeSig(s, ok) {
   }
   return { total, pts };
 }
+// distance (m) from point p to segment a-b, local flat approximation
+function segDist(p, a, b) {
+  const kx = 111320 * Math.cos(p[0] * Math.PI / 180), ky = 110540;
+  const ax = (a[1] - p[1]) * kx, ay = (a[0] - p[0]) * ky, bx = (b[1] - p[1]) * kx, by = (b[0] - p[0]) * ky;
+  const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+  const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+  return Math.hypot(ax + t * dx, ay + t * dy);
+}
+function traceGap(P, Q) {
+  const d = P.pts.map(p => { let m = Infinity; for (let k = 0; k < Q.pts.length - 1; k++) m = Math.min(m, segDist(p, Q.pts[k], Q.pts[k + 1])); return m; });
+  const sorted = d.slice().sort((x, y) => x - y);
+  return { mean: d.reduce((x, y) => x + y, 0) / d.length, q90: sorted[Math.floor(sorted.length * 0.9)] };
+}
+// Same route: similar distance, same start, and each trace stays on the other one (order-free, so a GPS
+// drift or a short detour early on does not shift the comparison of the rest of the run)
 function sameRoute(A, B) {
-  if (!A || !B) return false;
-  if (Math.abs(A.total - B.total) / A.total > 0.1) return false;
-  let sum = 0, worst = 0;
-  for (let k = 0; k < A.pts.length; k++) { const d = haversine(A.pts[k][0], A.pts[k][1], B.pts[k][0], B.pts[k][1]); sum += d; worst = Math.max(worst, d); }
-  return sum / A.pts.length < 120 && worst < 400;
+  if (!A || !B || A.pts.length !== 60 || B.pts.length !== 60) return false;
+  if (Math.abs(A.total - B.total) / Math.max(A.total, B.total) > 0.12) return false;
+  if (haversine(A.pts[0][0], A.pts[0][1], B.pts[0][0], B.pts[0][1]) > 400) return false;
+  const g1 = traceGap(A, B); if (g1.mean > 35 || g1.q90 > 100) return false;
+  const g2 = traceGap(B, A); return g2.mean <= 35 && g2.q90 <= 100;
 }
 const state = { acts: [], settings: { ...DEFAULT_SETTINGS }, examples: false, filter: 'all', year: null, month: null, editOfficial: false, xMode: null, cache: new Map() };
 function getAn(a) {
@@ -1670,7 +1688,7 @@ function renderMatches(a, an) {
     .sort((x, y) => y.a.start - x.a.start);
   const sec = document.createElement('section'); sec.className = 'panel';
   if (list.length < 2) {
-    sec.innerHTML = `<h2>Courses correspondantes</h2><p class="muted prose" style="margin:0">Aucune autre course sur ce parcours pour l'instant. Foulée regroupe automatiquement les sorties qui suivent le même tracé (même départ, même arrivée, distance à 10 % près). Importez vos anciennes sorties pour voir l'évolution, par exemple l'archive complète de Strava ou de Suunto.</p>`;
+    sec.innerHTML = `<h2>Courses correspondantes</h2><p class="muted prose" style="margin:0">Aucune autre course sur ce parcours pour l'instant. Foulée regroupe automatiquement les sorties qui suivent le même tracé (même départ, même tracé, distance à 12 % près). Importez vos anciennes sorties pour voir l'évolution, par exemple l'archive complète de Strava ou de Suunto.</p>`;
     view.appendChild(sec); return;
   }
   const avg = list.reduce((t, x) => t + x.pace, 0) / list.length;
@@ -1679,20 +1697,52 @@ function renderMatches(a, an) {
     <div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Séance</th><th class="r">Allure</th><th class="r">Écart moy.</th><th class="r">Temps</th><th class="r">Charge</th></tr></thead><tbody>` +
     list.map(x => { const dlt = Math.round(x.pace - avg); return `<tr${x.a.id === a.id ? ' style="background:var(--sunk)"' : ''}><td>${new Date(x.a.start).toLocaleDateString('fr-FR')}</td><td>${x.a.id === a.id ? `<strong>${esc(x.a.name)}</strong>` : `<a href="#${x.a.id}">${esc(x.a.name)}</a>`}</td><td class="r">${fmtPaceSec(x.pace)} /km</td><td class="r" style="color:${dlt < 0 ? 'var(--good)' : dlt > 0 ? 'var(--hr)' : 'var(--muted)'}">${dlt > 0 ? '+' : dlt < 0 ? '−' : '±'}${Math.abs(dlt)} s/km</td><td class="r">${fmtDur(x.moving)}</td><td class="r">${fmtInt.format(x.load)}</td></tr>`; }).join('') + `</tbody></table></div>`;
   view.appendChild(sec);
-  // chart: pace per run over time (oldest left), faster = higher
+  // chart: pace per run over time (oldest left), faster = higher; light points + smoothed trend + reference lines
   const host = sec.querySelector('#m-chart');
   const pts = [...list].reverse();
-  const W = Math.max(280, host.clientWidth), H = 170, ML = 44, MR = 12, MT = 10, MB = 22;
-  const lo = fastest - 10, hi = slowest + 10;
+  const cur = pts.find(x => x.a.id === a.id);
+  const W = Math.max(300, host.clientWidth), narrow = W < 560;
+  const H = 250, ML = 62, MR = narrow ? 12 : 150, MT = 18, MB = 26;
+  const span = Math.max(20, slowest - fastest);
+  const lo = fastest - span * 0.25, hi = slowest + span * 0.15;
   const X = k => ML + (pts.length === 1 ? 0.5 : k / (pts.length - 1)) * (W - ML - MR);
   const Y = p => MT + (p - lo) / (hi - lo) * (H - MT - MB);
+  // trend: gaussian-weighted average of neighbouring runs
+  const sig = Math.max(1.2, pts.length / 10);
+  const trend = pts.map((_, k) => { let sw = 0, sv = 0; pts.forEach((x, j) => { const w = Math.exp(-((j - k) ** 2) / (2 * sig * sig)); sw += w; sv += w * x.pace; }); return sv / sw; });
+  const smooth = vals => { const P = vals.map((v, k) => [X(k), Y(v)]); let d = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+    for (let k = 0; k < P.length - 1; k++) { const p0 = P[k - 1] || P[k], p1 = P[k], p2 = P[k + 1], p3 = P[k + 2] || p2;
+      d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; }
+    return d; };
   let g = '';
-  for (const t of paceTicks(lo, hi)) g += `<line x1="${ML}" x2="${W - MR}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${ML - 6}" y="${Y(t) + 4}" text-anchor="end" fill="var(--muted)" font-size="11">${fmtPaceSec(t)}</text>`;
-  g += `<line x1="${ML}" x2="${W - MR}" y1="${Y(avg)}" y2="${Y(avg)}" stroke="var(--muted)" stroke-dasharray="4 4"/>`;
-  g += `<path d="${pts.map((x, k) => (k ? 'L' : 'M') + X(k).toFixed(1) + ',' + Y(x.pace).toFixed(1)).join('')}" fill="none" stroke="var(--accent)" stroke-opacity=".45" stroke-width="1.5"/>`;
-  pts.forEach((x, k) => { const cur = x.a.id === a.id, best = x.pace === fastest; g += `<circle cx="${X(k)}" cy="${Y(x.pace)}" r="${cur ? 6 : 4}" fill="${cur ? 'var(--hr)' : best ? 'var(--warn)' : 'var(--surface)'}" stroke="${cur ? 'var(--hr)' : best ? 'var(--warn)' : 'var(--accent)'}" stroke-width="1.6"><title>${new Date(x.a.start).toLocaleDateString('fr-FR')} · ${fmtPaceSec(x.pace)} /km</title></circle>`; });
-  g += `<text x="${ML}" y="${H - 6}" fill="var(--muted)" font-size="11">${new Date(pts[0].a.start).toLocaleDateString('fr-FR')}</text><text x="${W - MR}" y="${H - 6}" text-anchor="end" fill="var(--muted)" font-size="11">${new Date(pts[pts.length - 1].a.start).toLocaleDateString('fr-FR')}</text>`;
-  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" style="width:100%;display:block">${g}</svg>`;
+  // axes
+  g += `<text x="${ML - 4}" y="${MT - 6}" text-anchor="end" fill="var(--muted)" font-size="11">Allure</text>`;
+  for (const t of paceTicks(lo, hi)) g += `<text x="${ML - 10}" y="${Y(t) + 4}" text-anchor="end" fill="var(--muted)" font-size="11">${fmtPaceSec(t)}/km</text>`;
+  g += `<line x1="${ML}" x2="${ML}" y1="${MT}" y2="${H - MB}" stroke="var(--line-strong)"/><line x1="${ML}" x2="${W - MR}" y1="${H - MB}" y2="${H - MB}" stroke="var(--line-strong)"/>`;
+  // reference lines with labels on the right
+  const refs = [['Le plus rapide', fastest, '4 4'], ['Moyenne', avg, ''], ['Le plus lent', slowest, '4 4']];
+  for (const [lab, v, dash] of refs) {
+    g += `<line x1="${ML}" x2="${W - MR}" y1="${Y(v)}" y2="${Y(v)}" stroke="${dash ? 'var(--line-strong)' : 'var(--line)'}" ${dash ? `stroke-dasharray="${dash}"` : 'stroke-width="1.5"'}/>`;
+    if (!narrow) g += `<text x="${W - MR + 10}" y="${Y(v) - 3}" fill="var(--muted)" font-size="11.5">${lab}</text><text x="${W - MR + 10}" y="${Y(v) + 14}" fill="var(--ink)" font-size="15" font-weight="700" font-family="var(--f-display)">${fmtPaceSec(v)}/km</text>`;
+  }
+  if (cur) g += `<line x1="${X(pts.indexOf(cur))}" x2="${X(pts.indexOf(cur))}" y1="${MT}" y2="${H - MB}" stroke="var(--line)"/>`;
+  // runs: thin connecting line + light points
+  g += `<path d="${pts.map((x, k) => (k ? 'L' : 'M') + X(k).toFixed(1) + ',' + Y(x.pace).toFixed(1)).join('')}" fill="none" stroke="var(--accent-fill, #B48CFF)" stroke-opacity=".55" stroke-width="1.2"/>`;
+  if (pts.length > 2) g += `<path d="${smooth(trend)}" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round"/>`;
+  pts.forEach((x, k) => {
+    const isCur = x === cur, best = x.pace === fastest;
+    const tip = `<title>${new Date(x.a.start).toLocaleDateString('fr-FR')} · ${esc(x.a.name)} · ${fmtPaceSec(x.pace)} /km</title>`;
+    if (isCur) g += `<circle cx="${X(k)}" cy="${Y(x.pace)}" r="11" fill="var(--hot)" fill-opacity=".18"/><circle cx="${X(k)}" cy="${Y(x.pace)}" r="5.5" fill="var(--hot)">${tip}</circle>`;
+    else if (best) g += `<circle cx="${X(k)}" cy="${Y(x.pace)}" r="7" fill="var(--surface)" stroke="var(--mark-ink)" stroke-width="2"/><circle cx="${X(k)}" cy="${Y(x.pace)}" r="4" fill="var(--mark)">${tip}</circle>`;
+    else g += `<a href="#${x.a.id}"><circle cx="${X(k)}" cy="${Y(x.pace)}" r="4.5" fill="var(--surface)" stroke="var(--accent-fill, #B48CFF)" stroke-width="1.5">${tip}</circle></a>`;
+  });
+  // date of the current run under its point
+  if (cur) { const k = pts.indexOf(cur); g += `<text x="${X(k)}" y="${H - 8}" text-anchor="${k === pts.length - 1 ? 'end' : 'middle'}" fill="var(--muted)" font-size="11">${new Date(cur.a.start).toLocaleDateString('fr-FR')}</text>`; }
+  if (pts.indexOf(cur) !== 0) g += `<text x="${ML + 2}" y="${H - 8}" fill="var(--muted)" font-size="11">${new Date(pts[0].a.start).toLocaleDateString('fr-FR')}</text>`;
+  const dCur = cur ? Math.round(cur.pace - avg) : 0;
+  const box = cur ? `<div class="m-box"><span class="label">Cette course</span><b>${fmtPaceSec(cur.pace)}/km</b> <span style="color:${dCur < 0 ? 'var(--good)' : dCur > 0 ? 'var(--bad)' : 'var(--muted)'};font-weight:600">${dCur > 0 ? '+' : dCur < 0 ? '−' : '±'}${Math.abs(dCur)} s/km</span></div>` : '';
+  host.innerHTML = `<div style="position:relative">${box}<svg viewBox="0 0 ${W} ${H}" height="${H}" style="width:100%;display:block">${g}</svg></div>
+    <div class="legend" style="margin:6px 0 10px"><span><strong>${list.length}</strong>&nbsp;sorties sur ce parcours</span><span><i style="background:var(--accent);height:4px;width:22px"></i>Tendance</span><span><i style="background:var(--hot);height:10px;width:10px;border-radius:50%"></i>Cette course</span><span><i style="background:var(--mark);height:10px;width:10px;border-radius:50%;box-shadow:0 0 0 2px var(--mark-ink)"></i>La plus rapide</span>${narrow ? `<span>Rapide ${fmtPaceSec(fastest)} · moy. ${fmtPaceSec(avg)} · lent ${fmtPaceSec(slowest)} /km</span>` : ''}</div>`;
 }
 
 function effortRanks() {
@@ -1897,7 +1947,7 @@ function renderSettings() {
     <p>${state.examples ? 'Aucune séance importée pour l’instant.' : `${state.acts.length} séance${state.acts.length > 1 ? 's' : ''} enregistrée${state.acts.length > 1 ? 's' : ''} dans ce navigateur.`} ${Sync.user ? 'Elles sont aussi enregistrées dans votre compte, visibles de vous seul.' : 'Tout reste sur cet appareil : rien n’est envoyé sur un serveur.'}${storageNote()}</p>
     <p>Formats acceptés : .FIT (Garmin, Suunto, Coros, Polar, Wahoo), .GPX, .TCX, et les archives .zip ou .gz qui les contiennent. Pour Strava, importez l’archive complète (export_….zip) : les séances sans fichier y sont reprises à partir de leur résumé.</p>
     <div id="last-import"></div>
-    <p class="muted" style="font-size:12px">Version de l’app : 29 nov., 16 h 50.</p>
+    <p class="muted" style="font-size:12px">Version de l’app : 29 nov., 17 h 30.</p>
     ${state.examples ? '' : '<div class="confirm" id="wipe-box"><button class="btn danger" id="wipe">Tout effacer</button></div>'}
   </section>`;
   DB.getKV('lastImport').then(li => {
