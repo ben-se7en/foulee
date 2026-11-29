@@ -1612,7 +1612,7 @@ function renderActivity(id) {
 
   // lower panels
   const lower = document.getElementById('lower');
-  let low = '';
+  let low = '', raceSplits = null;
   if (an.hasHr) {
     const total = an.zones.reduce((x, y) => x + y, 0) || 1;
     const b = zoneBounds(state.settings);
@@ -1637,6 +1637,7 @@ function renderActivity(id) {
     }
     const best = Math.min(...splits.filter(x => !x.partial).map(x => x.pace));
     const worst = Math.max(...splits.map(x => x.pace));
+    raceSplits = splits;
     low += `<section class="panel"><h2>Temps intermédiaires</h2><div class="tbl-wrap"><table><thead><tr><th>Km</th><th class="r">Allure</th>${an.hasEle ? '<th class="r" title="Allure ajustée à la pente">VAP</th>' : ''}<th style="width:34%"></th><th class="r">Dén.</th><th class="r">FC</th></tr></thead><tbody>` +
       splits.map(x => `<tr><td>${x.partial ? fmt2.format(x.km) : x.km}</td><td class="r">${fmtPaceSec(x.pace)}</td>${an.hasEle ? `<td class="r muted">${fmtPaceSec(x.gap)}</td>` : ''}<td><div class="splitbar" style="width:${Math.max(4, (best / x.pace) ** 3 * 100).toFixed(0)}%${x.pace === best ? ';opacity:1' : ''}"></div></td><td class="r">${x.dz != null ? (x.dz > 0 ? '+' : '') + fmtInt.format(x.dz) : '–'}</td><td class="r">${x.hr ? fmtInt.format(x.hr) : '–'}</td></tr>`).join('') +
       `</tbody></table></div></section>`;
@@ -1679,7 +1680,80 @@ function renderActivity(id) {
       }).join('') + `</tbody></table></div></section>`;
   }
   lower.innerHTML = low;
+  if (raceSplits && raceSplits.length >= 2 && a.sport === 'run') renderRaceAnalysis(a, an, raceSplits, lower);
   if (a.sport === 'run' && an.sig) renderMatches(a, an);
+}
+
+// Race analysis: one bar per km (height = speed, darker = faster) over the elevation profile,
+// cumulative time bubbles at each km and the split pace between them, finish flag with total time
+function renderRaceAnalysis(a, an, splits, before) {
+  const s = a.s;
+  const sec = document.createElement('section'); sec.className = 'panel';
+  sec.innerHTML = `<h2>Analyse de la course</h2><div id="race-chart"></div>`;
+  before.before(sec);
+  const host = sec.querySelector('#race-chart');
+  const W = Math.max(300, host.clientWidth), narrow = W < 560;
+  const H = narrow ? 300 : 360, ML = narrow ? 44 : 58, MR = narrow ? 34 : 48, TOP = 92, MB = 24;
+  const total = splits.reduce((x, y) => x + y.d, 0);
+  const X = d => ML + d / total * (W - ML - MR);
+  const speeds = splits.map(x => 1000 / x.pace);
+  const vMax = Math.max(...speeds), vMin = Math.min(...speeds);
+  // speed scale (faster = taller) that starts well under the slowest km so differences show
+  const vBot = vMin * 0.72, vTop = vMax * 1.1;
+  const base = H - MB;
+  const Y = v => base - (v - vBot) / (vTop - vBot) * (base - TOP);
+  let g = '', eleG = '';
+  // elevation profile at the bottom (own scale, right axis), drawn over the bars
+  const eS = an.eleS;
+  if (an.hasEle) {
+    const vals = []; for (let i = 0; i < s.t.length; i += Math.max(1, Math.floor(s.t.length / 400))) if (eS[i] != null && s.dist[i] != null) vals.push([s.dist[i], eS[i]]);
+    if (vals.length > 2) {
+      const eMin = Math.min(...vals.map(v => v[1])), eMax = Math.max(...vals.map(v => v[1]));
+      const span = Math.max(30, eMax - eMin), eLo = eMin - span * 0.1, eHi = eLo + span * 3.2; // keep the profile low, under the bars
+      const YE = e => base - (e - eLo) / (eHi - eLo) * (base - TOP);
+      eleG += `<path d="M${X(0)},${base}${vals.map(v => 'L' + X(Math.min(total, v[0])).toFixed(1) + ',' + YE(v[1]).toFixed(1)).join('')}L${X(total)},${base}Z" fill="#E3E5EC" fill-opacity=".85" stroke="var(--line-strong)" stroke-width="1"/>`;
+      for (const t of niceTicks(eMin, eMax, 2)) if (YE(t) > TOP && YE(t) < base - 6) eleG += `<text x="${W - MR + 6}" y="${YE(t) + 4}" fill="var(--muted)" font-size="10.5">${fmtInt.format(t)} m</text>`;
+    }
+  }
+  // pace ticks (left)
+  const tickStep = (1000 / vBot - 1000 / vTop) > 240 ? 60 : 30;
+  for (let p = 120; p <= 900; p += tickStep) { const v = 1000 / p; if (v > vTop || Y(v) > base - 14) continue; g += `<line x1="${ML - 4}" x2="${ML}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line-strong)"/><text x="${ML - 8}" y="${Y(v) + 4}" text-anchor="end" fill="var(--muted)" font-size="11">${fmtPaceSec(p)}/km</text>`; }
+  g += `<line x1="${ML}" x2="${ML}" y1="${TOP - 6}" y2="${base}" stroke="var(--line-strong)"/>`;
+  // bars
+  let acc = 0;
+  const shade = v => { const t = vMax > vMin ? (v - vMin) / (vMax - vMin) : 0.5; return `color-mix(in srgb, var(--accent-ink) ${Math.round(35 + t * 65)}%, #CDB6FF)`; };
+  splits.forEach((x, k) => {
+    const x0 = X(acc) + 1, x1 = X(acc + x.d) - 1, v = speeds[k];
+    g += `<rect x="${x0.toFixed(1)}" y="${Y(v).toFixed(1)}" width="${Math.max(1, x1 - x0).toFixed(1)}" height="${(base - Y(v)).toFixed(1)}" fill="${shade(v)}" fill-opacity=".9"><title>Km ${x.partial ? fmt2.format(x.km) : x.km} · ${fmtPaceSec(x.pace)} /km${x.hr ? ' · ' + fmtInt.format(x.hr) + ' bpm' : ''}</title></rect>`;
+    const lab = k === 0 ? 'Km 1' : x.partial ? fmt2.format(x.km) : String(x.km);
+    if (!narrow || k % Math.ceil(splits.length / 8) === 0 || k === splits.length - 1) g += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="var(--muted)" font-size="11">${lab}</text>`;
+    acc += x.d;
+  });
+  g += eleG + `<line x1="${ML}" x2="${W - MR}" y1="${base}" y2="${base}" stroke="var(--line-strong)"/>`;
+  // bubbles at each full km with the cumulative time; split pace in between
+  const R = narrow ? 19 : 24, by = TOP - 52;
+  const full = splits.filter(x => !x.partial);
+  const pitch = (X(1000) - X(0));
+  const step = Math.max(1, Math.ceil((2 * R + (narrow ? 4 : 30)) / pitch));
+  let cum = 0, d = 0;
+  splits.forEach((x, k) => {
+    cum += x.t; d += x.d;
+    if (x.partial || k === splits.length - 1) return;
+    if ((k + 1) % step) return;
+    const cx = X(d);
+    g += `<line x1="${cx}" x2="${cx}" y1="${by + R}" y2="${Y(Math.min(speeds[k], speeds[k + 1] ?? speeds[k]))}" stroke="var(--line-strong)" stroke-dasharray="3 3"/>`;
+    g += `<circle cx="${cx}" cy="${by}" r="${R}" fill="var(--surface)" stroke="var(--line-strong)" stroke-dasharray="3 3"/>`;
+    g += `<text x="${cx}" y="${by - 1}" text-anchor="middle" font-size="${narrow ? 11 : 13}" fill="var(--ink)" font-family="var(--f-display)" font-weight="700">${fmtDur(cum)}</text><text x="${cx}" y="${by + 13}" text-anchor="middle" font-size="${narrow ? 9.5 : 10.5}" fill="var(--muted)">${k + 1} km</text>`;
+    // pace of the next km, between this bubble and the next one
+    const nxt = splits[k + 1];
+    if (step === 1 && nxt && !nxt.partial && !narrow && pitch > 2 * R + 26 && cx + pitch / 2 + 16 < X(total) - (narrow ? 58 : 76)) g += `<text x="${(cx + pitch / 2).toFixed(1)}" y="${by + 4}" text-anchor="middle" font-size="10.5" fill="var(--accent-ink)" font-weight="600">${fmtPaceSec(nxt.pace)}</text>`;
+  });
+  if (step === 1 && !narrow && pitch > 2 * R + 26 && full.length) g += `<text x="${(X(0) + X(1000)) / 2}" y="${by + 4}" text-anchor="middle" font-size="10.5" fill="var(--accent-ink)" font-weight="600">${fmtPaceSec(splits[0].pace)}</text>`;
+  // finish flag
+  const fx = X(total), ft = fmtDur(splits.reduce((x, y) => x + y.t, 0)), fw = narrow ? 58 : 76;
+  g += `<line x1="${fx}" x2="${fx}" y1="${by - R + 4}" y2="${Y(speeds[speeds.length - 1])}" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${fx}" cy="${by - R + 4}" r="3.5" fill="var(--ink)"/>`;
+  g += `<path d="M${fx},${by - R + 10}h${-fw}l9,13l-9,13h${fw}z" fill="var(--ink)"/><text x="${fx - fw / 2 + 4}" y="${by - R + 28}" text-anchor="middle" fill="#FFFFFF" font-size="${narrow ? 13 : 16}" font-weight="700" font-family="var(--f-display)">${ft}</text>`;
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" style="width:100%;display:block;overflow:visible">${g}</svg>`;
 }
 
 function renderMatches(a, an) {
@@ -1947,7 +2021,7 @@ function renderSettings() {
     <p>${state.examples ? 'Aucune séance importée pour l’instant.' : `${state.acts.length} séance${state.acts.length > 1 ? 's' : ''} enregistrée${state.acts.length > 1 ? 's' : ''} dans ce navigateur.`} ${Sync.user ? 'Elles sont aussi enregistrées dans votre compte, visibles de vous seul.' : 'Tout reste sur cet appareil : rien n’est envoyé sur un serveur.'}${storageNote()}</p>
     <p>Formats acceptés : .FIT (Garmin, Suunto, Coros, Polar, Wahoo), .GPX, .TCX, et les archives .zip ou .gz qui les contiennent. Pour Strava, importez l’archive complète (export_….zip) : les séances sans fichier y sont reprises à partir de leur résumé.</p>
     <div id="last-import"></div>
-    <p class="muted" style="font-size:12px">Version de l’app : 29 nov., 17 h 30.</p>
+    <p class="muted" style="font-size:12px">Version de l’app : 29 nov., 18 h 00.</p>
     ${state.examples ? '' : '<div class="confirm" id="wipe-box"><button class="btn danger" id="wipe">Tout effacer</button></div>'}
   </section>`;
   DB.getKV('lastImport').then(li => {
