@@ -1737,7 +1737,11 @@ function renderRecords() {
     html += `<div class="tbl-wrap"><table><thead><tr><th>Distance</th><th class="r">Temps</th><th class="r">Allure</th><th>Date</th><th>Course</th></tr></thead><tbody>`;
     for (const e of OFFICIAL) {
       const o = off[e.d];
-      html += o && o.time ? `<tr><td><strong>${e.label}</strong></td><td class="r"><strong>${fmtDur(o.time)}</strong></td><td class="r">${fmtPaceSec(o.time / e.d * 1000)} /km</td><td>${o.date ? longDate.format(new Date(o.date + 'T12:00')) : '–'}</td><td>${o.race ? esc(o.race) : '–'}</td></tr>`
+      // link to the imported run of that day whose distance is closest to the race distance
+      let act = null;
+      if (o && o.date) { let bestGap = Infinity; for (const a of state.acts) { if (a.sport !== 'run') continue; const d = new Date(a.start); const ds = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; if (ds !== o.date) continue; const gap = Math.abs((getAn(a).distance || 0) - e.d); if (gap < bestGap) { bestGap = gap; act = a; } } }
+      const raceTxt = o && o.race ? esc(o.race) : (act ? esc(act.name) : '–');
+      html += o && o.time ? `<tr><td><strong>${e.label}</strong></td><td class="r"><strong>${fmtDur(o.time)}</strong></td><td class="r">${fmtPaceSec(o.time / e.d * 1000)} /km</td><td>${o.date ? longDate.format(new Date(o.date + 'T12:00')) : '–'}</td><td>${act ? `<a href="#${act.id}">${raceTxt}</a>` : raceTxt}</td></tr>`
         : `<tr><td><strong>${e.label}</strong></td><td class="r muted">–</td><td class="r muted">–</td><td class="muted">–</td><td class="muted">–</td></tr>`;
     }
     html += `</tbody></table></div>`;
@@ -1893,7 +1897,7 @@ function renderSettings() {
     <p>${state.examples ? 'Aucune séance importée pour l’instant.' : `${state.acts.length} séance${state.acts.length > 1 ? 's' : ''} enregistrée${state.acts.length > 1 ? 's' : ''} dans ce navigateur.`} ${Sync.user ? 'Elles sont aussi enregistrées dans votre compte, visibles de vous seul.' : 'Tout reste sur cet appareil : rien n’est envoyé sur un serveur.'}${storageNote()}</p>
     <p>Formats acceptés : .FIT (Garmin, Suunto, Coros, Polar, Wahoo), .GPX, .TCX, et les archives .zip ou .gz qui les contiennent. Pour Strava, importez l’archive complète (export_….zip) : les séances sans fichier y sont reprises à partir de leur résumé.</p>
     <div id="last-import"></div>
-    <p class="muted" style="font-size:12px">Version de l’app : 29 nov., 16 h 25.</p>
+    <p class="muted" style="font-size:12px">Version de l’app : 29 nov., 16 h 50.</p>
     ${state.examples ? '' : '<div class="confirm" id="wipe-box"><button class="btn danger" id="wipe">Tout effacer</button></div>'}
   </section>`;
   DB.getKV('lastImport').then(li => {
