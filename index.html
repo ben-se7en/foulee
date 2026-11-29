@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1D4ED8">
+<meta name="theme-color" content="#F8F9FB">
 <title>Foulée</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&display=swap">
 <style>
 :root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 body { margin: 0; }
@@ -16,84 +16,92 @@ img { max-width: 100%; }
 [hidden] { display: none !important; }
 </style>
 <style>
-/* Layout: one column training log; sticky top bar with sections, activity page = stats strip, map, stacked synced charts, then tables. */
+/* Layout: one column training log; sticky top bar with sections, activity page = stats strip, map, stacked synced charts, then tables.
+   Charte claire (Recrutement²) : Ice White, encre, magenta pour l'action, violet pour les données, cyan pour le marquage. */
 :root {
-  --bg: #F1F4F5;
+  --bg: #F8F9FB;
   --surface: #FFFFFF;
-  --sunk: #E7ECEE;
-  --ink: #111B22;
-  --muted: #5A6872;
-  --line: #D8DFE3;
-  --accent: #1D4ED8;
-  --accent-ink: #FFFFFF;
-  --hr: #D33A48;
-  --ele: #6A7F2C;
-  --good: #1E8C5A;
-  --warn: #C27C0E;
-  --z1: #93A3AE; --z2: #3A86C8; --z3: #2E9E6A; --z4: #E0961A; --z5: #D33A48;
-  --map-bg: #E4EAEC; --map-grid: #D2DBDF;
-  --f-display: "Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
-  --f-text: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --r: 10px;
+  --sunk: #F0F1F6;
+  --ink: #0F0F14;
+  --muted: #55586A;
+  --line: #DEE0E8;
+  --line-strong: #B8BBC8;
+  --accent: #7B2FFF;
+  --accent-ink: #5B17D6;
+  --accent-soft: #EEE6FF;
+  --hot: #FF2E88;
+  --hot-ink: #C8106A;
+  --hot-wash: #FFF0F6;
+  --mark: #00F5FF;
+  --mark-ink: #00727A;
+  --mark-wash: #E6FEFF;
+  --hr: #FF2E88;
+  --ele: #00A3AD;
+  --good: #00727A;
+  --bad: #C8106A;
+  --warn: #B86E00;
+  --z1: #B8BBC8; --z2: #5CF8FF; --z3: #B48CFF; --z4: #7B2FFF; --z5: #FF2E88; --z6: #C8106A;
+  --map-bg: #F0F1F6; --map-grid: #E3E5EC;
+  --f-display: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+  --f-text: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 16px;
+  --r-field: 10px;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0D1216; --surface: #151C22; --sunk: #1B242B; --ink: #E6ECEF; --muted: #92A0AA; --line: #26313A;
-  --accent: #7C9BFF; --accent-ink: #0D1216; --hr: #FF6F7C; --ele: #A9BE63; --good: #4CC48A; --warn: #F0B144;
-  --z1: #6F7F8A; --z2: #5AA2E0; --z3: #45B985; --z4: #F0A93A; --z5: #FF6F7C;
-  --map-bg: #182128; --map-grid: #222D35; color-scheme: dark; } }
-:root[data-theme="dark"] {
-  --bg: #0D1216; --surface: #151C22; --sunk: #1B242B; --ink: #E6ECEF; --muted: #92A0AA; --line: #26313A;
-  --accent: #7C9BFF; --accent-ink: #0D1216; --hr: #FF6F7C; --ele: #A9BE63; --good: #4CC48A; --warn: #F0B144;
-  --z1: #6F7F8A; --z2: #5AA2E0; --z3: #45B985; --z4: #F0A93A; --z5: #FF6F7C;
-  --map-bg: #182128; --map-grid: #222D35; color-scheme: dark; }
 
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font-family: var(--f-text); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
 button, input, select { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+::selection { background: var(--mark); color: var(--ink); }
+em { font-style: normal; background: var(--mark); padding: 0 .15em; }
 .num { font-variant-numeric: tabular-nums; }
 
 .top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
 .top-in, .wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .top-in { display: flex; align-items: center; gap: 16px; padding-block: 10px; flex-wrap: wrap; }
-.brand { font-family: var(--f-display); font-weight: 700; font-size: 24px; letter-spacing: .01em; display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); }
-.brand svg { color: var(--accent); }
+.brand { font-family: var(--f-display); font-weight: 800; font-size: 24px; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); }
+.brand svg { flex: none; }
 nav.tabs { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-nav.tabs a { padding: 6px 10px; border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 500; white-space: nowrap; }
-nav.tabs a[aria-current="page"] { color: var(--ink); background: var(--sunk); }
-.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 500; white-space: nowrap; }
-.btn:hover { border-color: var(--muted); }
+nav.tabs a { padding: 6px 12px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: 600; white-space: nowrap; }
+nav.tabs a:hover { color: var(--ink); background: var(--sunk); }
+nav.tabs a[aria-current="page"] { color: var(--hot-ink); background: var(--hot-wash); }
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-strong); background: var(--surface); padding: 7px 16px; border-radius: 999px; cursor: pointer; font-weight: 600; white-space: nowrap; }
+.btn:hover { border-color: var(--ink); }
 .top .btn.primary { margin-left: auto; }
-.sync-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); text-decoration: none; padding: 4px 8px; border-radius: 8px; white-space: nowrap; }
+.sync-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-decoration: none; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
 .sync-badge:not([hidden]) + .btn.primary { margin-left: 0; }
-.sync-badge i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-.sync-badge.ok i { background: var(--good); } .sync-badge.busy i { background: var(--warn); } .sync-badge.err i { background: var(--hr); }
+.sync-badge i { width: 8px; height: 8px; border-radius: 2px; background: var(--muted); }
+.sync-badge.ok i { background: var(--mark); box-shadow: 0 0 0 1px var(--mark-ink); } .sync-badge.busy i { background: var(--accent); } .sync-badge.err i { background: var(--hot); }
 .sync-badge:hover { background: var(--sunk); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.btn.danger { color: var(--hr); }
+.btn.primary { background: var(--hot); border-color: var(--hot); color: var(--ink); }
+.btn.primary:hover { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+.btn.danger { color: var(--bad); }
 .btn.small { padding: 4px 9px; font-size: 13px; }
 
 main.wrap { padding-block: 20px 64px; display: flex; flex-direction: column; gap: 20px; }
-h1, h2, h3 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; margin: 0; line-height: 1.1; }
-h1 { font-size: 30px; }
-h2 { font-size: 20px; }
-.label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 800; letter-spacing: -.02em; text-wrap: balance; margin: 0; line-height: 1.1; }
+h1 { font-size: 34px; }
+h2 { font-size: 21px; font-weight: 700; }
+.label { font-family: var(--f-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 500; }
 .muted { color: var(--muted); }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; min-width: 0; }
+.panel.marked { border-color: var(--ink); box-shadow: 4px 4px 0 var(--mark); }
+.panel > h2::before, .panel .row > h2::before { content: ""; display: inline-block; width: 9px; height: 9px; background: var(--hot); margin-right: 9px; vertical-align: .12em; }
 .panel > h2 { margin-bottom: 12px; }
 .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .spacer { flex: 1; }
 
-.banner { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--sunk); border: 1px dashed var(--muted); border-radius: var(--r); padding: 12px 14px; }
+.banner { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--mark-wash); border: 1px dashed var(--mark-ink); border-radius: var(--r); padding: 12px 14px; }
 .banner p { margin: 0; flex: 1; min-width: 220px; }
 .drop-hint { position: fixed; inset: 0; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 3px dashed var(--accent); z-index: 50; display: grid; place-items: center; font-family: var(--f-display); font-size: 28px; color: var(--accent); pointer-events: none; }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; z-index: 60; max-width: min(560px, calc(100vw - 32px)); box-shadow: 0 6px 24px rgba(0,0,0,.2); }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: #FFFFFF; padding: 10px 18px; border-radius: 12px; border-left: 4px solid var(--mark); z-index: 60; max-width: min(560px, calc(100vw - 32px)); box-shadow: 0 6px 24px rgba(0,0,0,.2); }
 
 /* Stats */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
 .stat { background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
-.stat b { font-family: var(--f-display); font-weight: 600; font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; }
+.stat b { font-family: var(--f-display); font-weight: 700; font-size: 27px; letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; }
 .stats[style] { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
 @media (max-width: 900px) { .stats[style] { grid-template-columns: repeat(var(--cols2), minmax(0, 1fr)); } }
 @media (max-width: 560px) { .stats[style] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stats[style] .stat:last-child:nth-child(odd) { grid-column: span 2; } }
@@ -103,7 +111,7 @@ h2 { font-size: 20px; }
 /* Activity list */
 .week { display: flex; flex-direction: column; gap: 6px; }
 .week-h { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 0 2px; }
-.week-h h3 { font-size: 16px; }
+.week-h h3 { font-size: 16px; font-weight: 700; }
 .acts { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
 .act { display: grid; grid-template-columns: 36px minmax(0, 1fr) repeat(4, 86px); gap: 12px; align-items: center; padding: 10px 14px; text-decoration: none; color: inherit; border-top: 1px solid var(--line); }
 .act:first-child { border-top: 0; }
@@ -113,8 +121,8 @@ h2 { font-size: 20px; }
 .act .t span { font-size: 13px; color: var(--muted); }
 .act .v { text-align: right; font-variant-numeric: tabular-nums; }
 .act .v small { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-.sport-ico { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; background: var(--sunk); color: var(--ink); }
-.sport-ico.run { color: var(--accent); } .sport-ico.swim { color: var(--z2); } .sport-ico.hike { color: var(--ele); } .sport-ico.surf { color: var(--good); }
+.sport-ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--sunk); color: var(--ink); }
+.sport-ico.run { color: var(--accent); background: var(--accent-soft); } .sport-ico.swim { color: var(--mark-ink); background: var(--mark-wash); } .sport-ico.hike { color: var(--mark-ink); } .sport-ico.surf { color: var(--hot-ink); background: var(--hot-wash); }
 @media (max-width: 640px) {
   nav.tabs { order: 3; flex-basis: 100%; }
   .title-input { font-size: 23px; }
@@ -122,54 +130,61 @@ h2 { font-size: 20px; }
   .act .v.opt { display: none; }
 }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 11px; cursor: pointer; font-size: 13.5px; }
-.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.pill { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--sunk); color: var(--muted); vertical-align: middle; }
-.pill.pr { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.chip { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 999px; padding: 5px 13px; cursor: pointer; font-size: 13.5px; font-weight: 600; }
+.chip:hover { border-color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
+.sel { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 999px; padding: 6px 30px 6px 13px; font-weight: 600; font-size: 13.5px; cursor: pointer; appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
+.sel:disabled { opacity: .45; cursor: default; }
+.pill { display: inline-block; font-family: var(--f-mono); font-size: 10.5px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--sunk); color: var(--muted); vertical-align: middle; }
+.pill.pr { background: var(--mark); color: var(--ink); }
 
 /* Activity detail */
 .head { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
 .head .ttl { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 4px; }
-.title-input { font-family: var(--f-display); font-size: 30px; font-weight: 600; border: 1px solid transparent; background: transparent; padding: 0 4px; margin-left: -5px; border-radius: 6px; width: 100%; }
+.title-input { font-family: var(--f-display); font-size: 32px; font-weight: 800; letter-spacing: -.02em; border: 1px solid transparent; background: transparent; padding: 0 4px; margin-left: -5px; border-radius: 6px; width: 100%; }
+.title-input { border-radius: var(--r-field); }
 .title-input:hover { border-color: var(--line); }
 .title-input:focus { border-color: var(--accent); outline: none; background: var(--surface); }
 .map-wrap { position: relative; background: var(--map-bg); border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); }
 .map-wrap svg { display: block; width: 100%; height: auto; }
-.map-note { position: absolute; right: 8px; bottom: 6px; font-size: 11.5px; color: var(--muted); background: color-mix(in srgb, var(--surface) 80%, transparent); padding: 2px 6px; border-radius: 4px; }
+.map-note { position: absolute; right: 8px; bottom: 6px; font-size: 11px; color: var(--muted); background: color-mix(in srgb, var(--surface) 80%, transparent); padding: 2px 6px; border-radius: 4px; }
 .map-note a { color: inherit; }
 .charts { display: flex; flex-direction: column; gap: 4px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .chart { position: relative; }
 .chart .ch-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 6px 0 0; }
-.chart .ch-h .val { font-family: var(--f-display); font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart .ch-h .val { font-family: var(--f-display); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .chart svg { display: block; width: 100%; overflow: visible; }
 .chart svg text { fill: var(--muted); font-size: 11px; font-family: var(--f-text); font-variant-numeric: tabular-nums; }
 .readout { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); min-height: 20px; }
 .readout b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.seg button { border: 0; background: var(--surface); padding: 4px 10px; cursor: pointer; font-size: 13px; }
-.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 999px; overflow: hidden; padding: 2px; gap: 2px; background: var(--surface); }
+.seg button { border: 0; background: transparent; padding: 4px 12px; cursor: pointer; font-size: 13px; font-weight: 600; border-radius: 999px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 20px; }
 
 .zones { display: flex; flex-direction: column; gap: 8px; }
 .zone { display: grid; grid-template-columns: 34px minmax(0, 1fr) 64px 44px; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; font-size: 13.5px; }
-.zone .bar { height: 14px; background: var(--sunk); border-radius: 4px; overflow: hidden; }
-.zone .bar i { display: block; height: 100%; border-radius: 4px; }
-.zone .zn { font-family: var(--f-display); font-weight: 600; }
+.zone .bar { height: 14px; background: var(--sunk); border-radius: 999px; overflow: hidden; }
+.zone .bar i { display: block; height: 100%; border-radius: 999px; }
+.zone .zn { font-family: var(--f-mono); font-weight: 600; font-size: 12.5px; }
 .zone .r { text-align: right; }
 .zone .range { font-size: 12px; color: var(--muted); }
 
 .tbl-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
-th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { text-align: left; font-family: var(--f-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 td { padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 tr:last-child td { border-bottom: 0; }
 td.r, th.r { text-align: right; }
-.splitbar { height: 8px; border-radius: 3px; background: var(--accent); opacity: .75; min-width: 2px; }
-td a { color: var(--accent); text-decoration: none; }
+.splitbar { height: 8px; border-radius: 999px; background: var(--accent-fill, #B48CFF); min-width: 2px; }
+td a { color: var(--accent-ink); text-decoration: none; font-weight: 600; }
+td a:hover { text-decoration: underline; }
+table.edit td { white-space: normal; vertical-align: middle; }
+table.edit input { border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r-field); padding: 7px 10px; }
 
 .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .field { display: flex; flex-direction: column; gap: 4px; }
-.field input, .field select { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 8px 10px; }
+.field input, .field select { border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r-field); padding: 8px 10px; }
 .field .hint { font-size: 12.5px; color: var(--muted); }
 .prose { max-width: 66ch; }
 .prose p { margin: 0 0 8px; }
@@ -185,7 +200,7 @@ td a { color: var(--accent); text-decoration: none; }
 <header class="top">
   <div class="top-in">
     <a class="brand" href="#seances" aria-label="Foulée, accueil">
-      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M3 19c4 0 5-12 10-12s5 8 10 8" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="23" cy="15" r="2.5" fill="currentColor"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8.5" y="2.5" width="13" height="13" stroke="#FF2E88" stroke-width="2.2"/><rect x="2" y="9" width="13" height="13" fill="#00F5FF"/></svg>
       Foulée
     </a>
     <nav class="tabs" aria-label="Sections">
@@ -444,19 +459,57 @@ function parseCsv(text) {
   if (f || row.length) { row.push(f); rows.push(row); }
   return rows;
 }
-function stravaCsvIndex(text) {
+const MONTHS_FR_EN = { jan: 0, janv: 0, 'janv.': 0, feb: 1, 'fév': 1, 'févr': 1, fev: 1, fevr: 1, mar: 2, mars: 2, apr: 3, avr: 3, may: 4, mai: 4, jun: 5, juin: 5, jul: 6, juil: 6, aug: 7, 'aoû': 7, 'août': 7, aou: 7, aout: 7, sep: 8, sept: 8, oct: 9, nov: 10, dec: 11, 'déc': 11 };
+// Strava writes dates in UTC, e.g. "Oct 20, 2026, 7:12:33 AM" or "20 oct. 2026, 07:12:33"
+function parseStravaDate(txt) {
+  const str = String(txt || '').trim(); if (!str) return null;
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) { const t = Date.parse(str.replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(str.slice(10)) ? '' : 'Z')); return isFinite(t) ? t : null; }
+  const low = str.toLowerCase();
+  const m = low.match(/([a-zéû]+)\.?\s+(\d{1,2}),?\s+(\d{4})/) || low.match(/(\d{1,2})\s+([a-zéû]+)\.?\s+(\d{4})/);
+  if (!m) { const t = Date.parse(str); return isFinite(t) ? t : null; }
+  const first = /^\d/.test(m[1]);
+  const mon = first ? m[2] : m[1], day = +(first ? m[1] : m[2]), yr = +m[3];
+  const mi = MONTHS_FR_EN[mon] ?? MONTHS_FR_EN[mon.slice(0, 4)] ?? MONTHS_FR_EN[mon.slice(0, 3)];
+  if (mi == null) return null;
+  const tm = low.slice(m.index + m[0].length).match(/(\d{1,2})[:h](\d{2})(?::(\d{2}))?\s*([ap])?/);
+  let h = tm ? +tm[1] : 0; const mn = tm ? +tm[2] : 0, sec = tm && tm[3] ? +tm[3] : 0;
+  if (tm && tm[4]) { if (tm[4] === 'p' && h < 12) h += 12; if (tm[4] === 'a' && h === 12) h = 0; }
+  return Date.UTC(yr, mi, day, h, mn, sec);
+}
+function csvNum(x) { if (x == null) return null; const v = String(x).trim().replace(/\s/g, '').replace(',', '.'); if (!v) return null; const n = Number(v); return isFinite(n) ? n : null; }
+// Each row of a Strava activities.csv, with a summary usable when its file is missing or unreadable
+function stravaCsvRows(text) {
   const rows = parseCsv(text.replace(/^﻿/, ''));
   if (rows.length < 2) return null;
   const h = rows[0].map(x => x.trim().toLowerCase());
   const col = re => h.findIndex(x => re.test(x));
+  const cols = re => h.map((x, i) => re.test(x) ? i : -1).filter(i => i >= 0);
+  const iId = col(/^(activity id|id de l.activit)/), iDate = col(/^(activity date|date de l.activit)/);
   const iName = col(/^(activity name|nom de l.activit)/), iType = col(/^(activity type|type d.activit)/), iFile = col(/^(filename|nom du fichier)/);
-  if (iFile < 0) return null;
-  const map = new Map();
+  const iEl = col(/^(elapsed time|temps écoulé|durée écoulée|temps total)/), iMov = col(/^(moving time|temps de déplacement|durée de déplacement|temps en mouvement)/);
+  const iDist = cols(/^distance/), iGain = col(/^(elevation gain|dénivelé positif|gain d.altitude|gain d.élévation)/);
+  const iAvgHr = col(/^(average heart rate|fréquence cardiaque moyenne)/), iMaxHr = col(/^(max heart rate|fréquence cardiaque max)/);
+  if (iFile < 0 && iDate < 0) return null;
+  const out = [];
   for (const r of rows.slice(1)) {
-    const fn = (r[iFile] || '').trim(); if (!fn) continue;
-    map.set(fn.split('/').pop().toLowerCase(), { name: iName >= 0 ? (r[iName] || '').trim() : '', type: iType >= 0 ? r[iType] : '' });
+    if (r.length < 3) continue;
+    const file = iFile >= 0 ? (r[iFile] || '').trim().split('/').pop().toLowerCase() : '';
+    const name = iName >= 0 ? (r[iName] || '').trim() : '', type = iType >= 0 ? (r[iType] || '') : '';
+    const start = iDate >= 0 ? parseStravaDate(r[iDate]) : null;
+    let raw = null;
+    if (start != null) {
+      const elapsed = csvNum(r[iEl]), moving = iMov >= 0 ? csvNum(r[iMov]) : null;
+      // first "Distance" column is in km, a later one (when present) in metres
+      let distance = null;
+      if (iDist.length > 1 && csvNum(r[iDist[iDist.length - 1]]) != null) distance = csvNum(r[iDist[iDist.length - 1]]);
+      else if (iDist.length) { const d = csvNum(r[iDist[0]]); distance = d != null ? d * 1000 : null; }
+      raw = { sport: sportFromText(type), name, pts: [], lengths: [], device: 'Strava', summary: true,
+        session: { start, elapsed: elapsed ?? moving, timer: moving ?? elapsed, distance: distance || null, ascent: iGain >= 0 ? csvNum(r[iGain]) : null, descent: null,
+          avgHr: iAvgHr >= 0 ? csvNum(r[iAvgHr]) || null : null, maxHr: iMaxHr >= 0 ? csvNum(r[iMaxHr]) || null : null } };
+    }
+    out.push({ id: iId >= 0 ? (r[iId] || '').trim() : '', file, name, type, raw });
   }
-  return map;
+  return out;
 }
 function importProgress(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.hidden = false; }
 async function readAny(name, bytes, depth = 0) {
@@ -468,7 +521,9 @@ async function readAny(name, bytes, depth = 0) {
       const out = [];
       // Strava archive: activities.csv gives the real titles and sport of each file
       const csvEntry = entries.find(e => /(^|\/)activities\.csv$/i.test(e.name));
-      const titles = csvEntry ? stravaCsvIndex(new TextDecoder().decode(await csvEntry.get())) : null;
+      const csvRows = csvEntry ? stravaCsvRows(new TextDecoder().decode(await csvEntry.get())) : null;
+      const titles = csvRows ? new Map(csvRows.filter(x => x.file).map(x => [x.file, x])) : null;
+      const readOk = new Set();
       const files = entries.filter(e => /\.(fit|gpx|tcx|zip|gz)$/i.test(e.name));
       let k = 0;
       for (const e of files) {
@@ -476,7 +531,13 @@ async function readAny(name, bytes, depth = 0) {
         const res = await readAny(e.name.split('/').pop(), await e.get(), depth + 1);
         const t = titles && titles.get(e.name.split('/').pop().toLowerCase());
         if (t) for (const r of res) if (r.raw) { if (t.name) r.raw.name = t.name; const sp = sportFromText(t.type); if (sp !== 'other' || r.raw.sport === 'other') r.raw.sport = sp; }
-        out.push(...res);
+        if (t && res.some(r => r.raw)) readOk.add(t.file);
+        out.push(...res.filter(r => r.raw || !t || !t.raw));
+      }
+      // activities listed by Strava without a readable file (manual entries, unreadable files): keep their summary
+      if (csvRows) for (const row of csvRows) {
+        if (!row.raw || (row.file && readOk.has(row.file))) continue;
+        out.push({ name: row.file || `strava-${row.id || row.raw.session.start}.csv`, raw: row.raw, summary: row.file ? 'fichier illisible' : 'sans fichier' });
       }
       if (!out.length) return [{ name, error: 'aucune séance dans l’archive' }];
       return out;
@@ -583,10 +644,16 @@ const EFFORTS = [
   { d: 400, label: '400 m' }, { d: 1000, label: '1 km' }, { d: 1609.344, label: '1 mile' },
   { d: 5000, label: '5 km' }, { d: 10000, label: '10 km' }, { d: 21097.5, label: 'Semi-marathon' }, { d: 42195, label: 'Marathon' },
 ];
-function bestEfforts(t, dist) {
+function bestEfforts(t, rawDist) {
   const res = {};
   const n = t.length;
-  if (n < 2 || dist[n - 1] == null) return res;
+  if (n < 2 || rawDist[n - 1] == null) return res;
+  // GPS jumps: a step faster than 7 m/s (2:23 /km) is not running, its distance is dropped
+  const dist = new Array(n); dist[0] = rawDist[0] || 0;
+  for (let i = 1; i < n; i++) {
+    const dd = (rawDist[i] ?? rawDist[i - 1] ?? 0) - (rawDist[i - 1] ?? 0), dt = t[i] - t[i - 1];
+    dist[i] = dist[i - 1] + (dd > 0 && (dt <= 0 ? dd > 3 : dd / dt > 7) ? 0 : Math.max(0, dd));
+  }
   for (const { d } of EFFORTS) {
     if (dist[n - 1] < d) break;
     let best = Infinity, bestStart = 0, bestEnd = 0, i = 0;
@@ -668,7 +735,10 @@ function analyze(a, settings) {
       trimp += dt / 60 * r * 0.64 * Math.exp(k * r);
     }
   }
-  const load = hasHr ? trimp : (moving / 60) * sp.loadPerMin;
+  // no HR stream but an average HR (Strava summary): TRIMP from the average
+  const avgOnly = !hasHr && avgHr > 0;
+  if (avgOnly) { const r = Math.max(0, Math.min(1, (avgHr - rest) / range)); trimp = moving / 60 * r * 0.64 * Math.exp(k * r); }
+  const load = hasHr || avgOnly ? trimp : (moving / 60) * sp.loadPerMin;
   // cadence
   let cadSum = 0, cadC = 0;
   for (let i = 0; i < n; i++) if (s.cad[i] != null && s.cad[i] > 0 && (v[i] == null || v[i] > sp.moving)) { cadSum += s.cad[i]; cadC++; }
@@ -716,7 +786,7 @@ function analyze(a, settings) {
   return {
     v, eleS, hasGps, hasHr, hasEle, hasDist, elapsed, moving, distance, ascent, descent, avgHr, maxHr,
     avgSpeed: distance && moving ? distance / moving : null, vmax,
-    zones, load, loadEstimated: !hasHr, avgCad, efforts, waves, swim, flat, gapV, paceZones, sig: routeSig(s, hasGps && hasDist),
+    zones, load, loadEstimated: !hasHr && !avgOnly, avgCad, efforts, waves, swim, flat, gapV, paceZones, sig: routeSig(s, hasGps && hasDist),
   };
 }
 
@@ -893,7 +963,7 @@ function renderAccount() {
   const box = document.getElementById('acct'); if (!box) return;
   if (!Sync.configured) { box.innerHTML = '<p class="muted">La synchro en ligne n’est pas encore configurée.</p>'; return; }
   if (!Sync.sb) { box.innerHTML = `<p class="muted">${Sync.error || 'Chargement…'}</p>`; return; }
-  const inp = 'style="flex:1;min-width:180px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)"';
+  const inp = 'style="flex:1;min-width:180px;border:1px solid var(--line-strong);border-radius:10px;padding:8px 10px;background:var(--surface)"';
   if (!Sync.user) {
     box.innerHTML = `<p>Connectez-vous pour retrouver vos séances sur tous vos appareils.</p>
       <form class="row" id="login-form"><input id="login-email" type="email" required autocomplete="email" placeholder="vous@exemple.fr" ${inp}><input id="login-pass" type="password" autocomplete="current-password" placeholder="Mot de passe" ${inp}><button class="btn primary" type="submit">Se connecter</button></form>
@@ -1048,7 +1118,7 @@ function sameRoute(A, B) {
   for (let k = 0; k < A.pts.length; k++) { const d = haversine(A.pts[k][0], A.pts[k][1], B.pts[k][0], B.pts[k][1]); sum += d; worst = Math.max(worst, d); }
   return sum / A.pts.length < 120 && worst < 400;
 }
-const state = { acts: [], settings: { ...DEFAULT_SETTINGS }, examples: false, filter: 'all', xMode: null, cache: new Map() };
+const state = { acts: [], settings: { ...DEFAULT_SETTINGS }, examples: false, filter: 'all', year: null, month: null, editOfficial: false, xMode: null, cache: new Map() };
 function getAn(a) {
   let c = state.cache.get(a.id);
   if (!c) { c = analyze(a, state.settings); state.cache.set(a.id, c); }
@@ -1090,21 +1160,30 @@ async function importFiles(fileList) {
   const rank = n => /\.fit(\.gz)?$/i.test(n) ? 0 : /\.zip$/i.test(n) ? 1 : /\.tcx/i.test(n) ? 2 : 3;
   files.sort((x, y) => rank(x.name) - rank(y.name));
   const isDup = a => state.acts.some(b => b.sport === a.sport && Math.abs(b.start - a.start) <= 120000);
+  let summaries = 0;
   for (const f of files) {
-    const bytes = new Uint8Array(await f.arrayBuffer());
-    const results = await readAny(f.name, bytes);
+    let results;
+    try { results = await readAny(f.name, new Uint8Array(await f.arrayBuffer())); }
+    catch (e) { errors.push(`${f.name} : ${e.message || e}`); continue; }
+    let k = 0;
     for (const r of results) {
+      k++; if (results.length > 20 && k % 10 === 0) importProgress(`Enregistrement : ${k} / ${results.length}`);
       if (r.error) { errors.push(`${r.name} : ${r.error}`); continue; }
-      const fmt = r.name.split('.').pop().toUpperCase();
-      const a = normalize(r.raw, r.name, fmt);
-      if (isDup(a)) { dup++; continue; }
-      state.acts.push(a); await DB.put(a); added++; lastId = a.id;
+      try {
+        const fmt = r.summary ? 'Résumé Strava' : r.name.split('.').pop().toUpperCase();
+        const a = normalize(r.raw, r.name, fmt);
+        if (r.summary) a.summary = true;
+        if (!isFinite(a.start)) { errors.push(`${r.name} : date illisible`); continue; }
+        if (isDup(a)) { dup++; continue; }
+        state.acts.push(a); await DB.put(a); added++; lastId = a.id; if (r.summary) summaries++;
+      } catch (e) { errors.push(`${r.name} : ${e.message || e}`); }
     }
   }
+  try { await DB.setKV('lastImport', { at: Date.now(), added, dup, summaries, errors: errors.slice(0, 200), nErrors: errors.length }); } catch (e) {}
   const parts = [];
-  if (added) parts.push(`${added} séance${added > 1 ? 's' : ''} importée${added > 1 ? 's' : ''}`);
+  if (added) parts.push(`${added} séance${added > 1 ? 's' : ''} importée${added > 1 ? 's' : ''}${summaries ? ` (dont ${summaries} sans tracé, résumé Strava)` : ''}`);
   if (dup) parts.push(`${dup} déjà présente${dup > 1 ? 's' : ''}`);
-  if (errors.length) parts.push(`${errors.length} fichier${errors.length > 1 ? 's' : ''} non lu${errors.length > 1 ? 's' : ''} (${errors.slice(0, 2).join(' ; ')}${errors.length > 2 ? '…' : ''})`);
+  if (errors.length) parts.push(`${errors.length} fichier${errors.length > 1 ? 's' : ''} non lu${errors.length > 1 ? 's' : ''}, détail dans Réglages`);
   toast((parts.join(', ') || 'Aucune séance trouvée') + '.' + storageNote(), errors.length ? 9000 : 4500);
   if (added) Sync.run();
   if (added === 1 && lastId) location.hash = '#' + lastId; else { if (location.hash !== '#seances') location.hash = '#seances'; else render(); }
@@ -1231,8 +1310,7 @@ function drawMap(host, a, an, idx) {
   let d = '';
   pts.forEach((i, k) => { const [x, y] = proj(i); d += (k ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1); });
   const [sx, sy] = proj(pts[0]), [ex, ey] = proj(pts[pts.length - 1]);
-  // basemap tiles (CARTO Voyager, OpenStreetMap data); fall back to a grid if images are blocked
-  const dark = getComputedStyle(document.documentElement).colorScheme.includes('dark');
+  // basemap tiles (OpenStreetMap); fall back to a grid if images are blocked
   const z = Math.max(1, Math.min(19, Math.round(Math.log2(2 * Math.PI * sc / 256))));
   const n2 = 2 ** z, tw = 2 * Math.PI * sc / n2;
   const Xl = minX + (0 - ox) / sc, Xr = minX + (W - ox) / sc;
@@ -1240,13 +1318,12 @@ function drawMap(host, a, an, idx) {
   const tx0 = Math.floor((Xl + Math.PI) * n2 / (2 * Math.PI)), tx1 = Math.floor((Xr + Math.PI) * n2 / (2 * Math.PI));
   const ty0 = Math.floor((Math.PI - Yt) * n2 / (2 * Math.PI)), ty1 = Math.floor((Math.PI - Yb) * n2 / (2 * Math.PI));
   let tiles = '';
-  const style = dark ? 'dark_all' : 'rastertiles/voyager';
   for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) {
     if (ty < 0 || ty >= n2) continue;
     const X = tx * 2 * Math.PI / n2 - Math.PI, Y = Math.PI - ty * 2 * Math.PI / n2;
     const px = ox + (X - minX) * sc, py = H - (oy + (Y - minY) * sc);
-    const sub = 'abcd'[(tx + ty) & 3], wx = ((tx % n2) + n2) % n2;
-    tiles += `<image href="https://${sub}.basemaps.cartocdn.com/${style}/${z}/${wx}/${ty}@2x.png" x="${px.toFixed(2)}" y="${py.toFixed(2)}" width="${(tw + 0.5).toFixed(2)}" height="${(tw + 0.5).toFixed(2)}" preserveAspectRatio="none"/>`;
+    const wx = ((tx % n2) + n2) % n2;
+    tiles += `<image href="https://tile.openstreetmap.org/${z}/${wx}/${ty}.png" x="${px.toFixed(2)}" y="${py.toFixed(2)}" width="${(tw + 0.5).toFixed(2)}" height="${(tw + 0.5).toFixed(2)}" preserveAspectRatio="none"/>`;
   }
   let grid = '';
   for (let gx = 0; gx < W; gx += 40) grid += `<line x1="${gx}" x2="${gx}" y1="0" y2="${H}"/>`;
@@ -1256,7 +1333,7 @@ function drawMap(host, a, an, idx) {
     for (const w of an.waves) {
       let wd = ''; let first = true;
       for (let i = w.i0; i <= w.i1; i++) if (s.lat[i] != null) { const [x, y] = merc(s.lat[i], s.lon[i]); const px = ox + (x - minX) * sc, py = H - (oy + (y - minY) * sc); wd += (first ? 'M' : 'L') + px.toFixed(1) + ',' + py.toFixed(1); first = false; }
-      waves += `<path d="${wd}" fill="none" stroke="var(--good)" stroke-width="3.2" stroke-linecap="round"/>`;
+      waves += `<path d="${wd}" fill="none" stroke="var(--hot)" stroke-width="3.2" stroke-linecap="round"/>`;
     }
   }
   const svg = document.createElementNS(NS, 'svg');
@@ -1264,19 +1341,19 @@ function drawMap(host, a, an, idx) {
   svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Tracé GPS de la séance');
   svg.innerHTML = `
     <g class="grid" stroke="var(--map-grid)" stroke-width="1">${grid}</g>
-    <g class="tiles">${tiles}</g>
+    <g class="tiles" style="filter:saturate(.45) contrast(.92) brightness(1.04)">${tiles}</g>
     <path d="${d}" fill="none" stroke="var(--surface)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>
     <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="${an.waves ? 1.4 : 3}" stroke-linejoin="round" stroke-linecap="round" opacity="${an.waves ? .55 : 1}"/>
     ${waves}
     <circle cx="${ex}" cy="${ey}" r="6" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>
-    <circle cx="${sx}" cy="${sy}" r="6" fill="var(--good)" stroke="var(--surface)" stroke-width="2"/>
+    <circle cx="${sx}" cy="${sy}" r="6" fill="var(--mark)" stroke="var(--surface)" stroke-width="2"/>
     <circle class="hov" r="6" fill="var(--hr)" stroke="var(--surface)" stroke-width="2" opacity="0"/>
     <g transform="translate(12 ${H - 14})"><line x1="0" x2="${barPx}" y1="0" y2="0" stroke="var(--ink)" stroke-width="2"/><line x1="0" x2="0" y1="-4" y2="2" stroke="var(--ink)" stroke-width="2"/><line x1="${barPx}" x2="${barPx}" y1="-4" y2="2" stroke="var(--ink)" stroke-width="2"/><text x="${barPx / 2}" y="-6" text-anchor="middle" font-size="11" fill="var(--ink)">${barM >= 1000 ? barM / 1000 + ' km' : barM + ' m'}</text></g>`;
   host.prepend(svg);
   const tileG = svg.querySelector('.tiles'), gridG = svg.querySelector('.grid'), note = host.querySelector('.map-note');
   const imgs = [...tileG.querySelectorAll('image')];
   let loaded = 0, failed = false;
-  const setNote = ok => { if (note) note.innerHTML = ok ? '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' : 'Fond de carte indisponible ici, tracé seul'; };
+  const setNote = ok => { if (note) note.innerHTML = ok ? '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' : 'Fond de carte indisponible ici, tracé seul'; };
   imgs.forEach(im => {
     im.addEventListener('load', () => { loaded++; if (loaded === 1 && !failed) { gridG.style.display = 'none'; setNote(true); } });
     im.addEventListener('error', () => { if (!loaded && !failed) { failed = true; tileG.style.display = 'none'; setNote(false); } });
@@ -1318,20 +1395,28 @@ function weekStart(ms) { const d = new Date(ms); d.setHours(0, 0, 0, 0); const d
 
 function renderList() {
   setTab('seances');
-  const acts = sorted().filter(a => state.filter === 'all' || a.sport === state.filter);
+  const years = [...new Set(state.acts.map(a => new Date(a.start).getFullYear()))].sort((x, y) => y - x);
+  if (state.year && !years.includes(state.year)) { state.year = null; state.month = null; }
+  const inPeriod = a => { const d = new Date(a.start); return (!state.year || d.getFullYear() === state.year) && (state.month == null || d.getMonth() === state.month); };
+  const acts = sorted().filter(a => (state.filter === 'all' || a.sport === state.filter) && inPeriod(a));
+  const monthsIn = state.year ? new Set(state.acts.filter(a => new Date(a.start).getFullYear() === state.year).map(a => new Date(a.start).getMonth())) : new Set();
+  const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  const periodSel = `<div class="row" style="gap:8px"><select id="f-year" class="sel" aria-label="Année"><option value="">Toutes les années</option>${years.map(y => `<option value="${y}" ${state.year === y ? 'selected' : ''}>${y}</option>`).join('')}</select>
+    <select id="f-month" class="sel" aria-label="Mois" ${state.year ? '' : 'disabled'}><option value="">Tous les mois</option>${MONTHS.map((m, i) => monthsIn.has(i) ? `<option value="${i}" ${state.month === i ? 'selected' : ''}>${m}</option>` : '').join('')}</select></div>`;
   const present = [...new Set(state.acts.map(a => a.sport))];
   const chips = ['all', ...Object.keys(SPORTS).filter(k => present.includes(k))].map(k => `<button class="chip" data-f="${k}" aria-pressed="${state.filter === k}">${k === 'all' ? 'Tout' : SPORTS[k].label}</button>`).join('');
-  // this week summary
+  // summary: this week, or the chosen period
   const ws = weekStart(Date.now());
-  const thisWeek = state.acts.filter(a => a.start >= ws);
+  const thisWeek = state.year ? acts : state.acts.filter(a => a.start >= ws);
+  const periodLabel = state.year ? (state.month != null ? MONTHS[state.month] + ' ' + state.year : String(state.year)) : 'Cette semaine';
   const twDist = thisWeek.filter(a => a.sport === 'run').reduce((t, a) => t + (getAn(a).distance || 0), 0);
   const twTime = thisWeek.reduce((t, a) => t + getAn(a).moving, 0);
   const twLoad = thisWeek.reduce((t, a) => t + getAn(a).load, 0);
   const twAsc = thisWeek.reduce((t, a) => t + (getAn(a).ascent || 0), 0);
   let html = exampleBanner();
-  html += `<div class="row"><h1>Séances</h1><span class="spacer"></span><div class="chips">${chips}</div></div>`;
+  html += `<div class="row"><h1>Séances</h1><span class="spacer"></span><div class="chips">${chips}</div></div><div class="row">${periodSel}<span class="muted num" style="font-size:13.5px">${acts.length} séance${acts.length > 1 ? 's' : ''}</span></div>`;
   html += `<div class="stats">
-    <div class="stat"><span class="label">Cette semaine</span><b>${thisWeek.length}<small>séance${thisWeek.length > 1 ? 's' : ''}</small></b></div>
+    <div class="stat"><span class="label">${periodLabel}</span><b>${thisWeek.length}<small>séance${thisWeek.length > 1 ? 's' : ''}</small></b></div>
     <div class="stat"><span class="label">Course</span><b>${fmtKm(twDist)}<small>km</small></b></div>
     <div class="stat"><span class="label">Temps actif</span><b>${fmtDur(twTime, false)}</b></div>
     <div class="stat"><span class="label">Dénivelé +</span><b>${fmtInt.format(twAsc)}<small>m</small></b></div>
@@ -1346,7 +1431,8 @@ function renderList() {
     const end = new Date(k + 6 * 86400000);
     const km = list.reduce((t, a) => t + (getAn(a).distance || 0), 0);
     const tm = list.reduce((t, a) => t + getAn(a).moving, 0);
-    html += `<section class="week"><div class="week-h"><h3>Semaine du ${dayMonth.format(k)} au ${dayMonth.format(end)}</h3><span class="muted num">${fmtKm(km)} km · ${fmtDur(tm, false)} · ${list.length} séance${list.length > 1 ? 's' : ''}</span></div><div class="acts">`;
+    const yr = new Date(end).getFullYear() !== new Date().getFullYear() ? ' ' + new Date(end).getFullYear() : '';
+    html += `<section class="week"><div class="week-h"><h3>Semaine du ${dayMonth.format(k)} au ${dayMonth.format(end)}${yr}</h3><span class="muted num">${fmtKm(km)} km · ${fmtDur(tm, false)} · ${list.length} séance${list.length > 1 ? 's' : ''}</span></div><div class="acts">`;
     for (const a of list) {
       const an = getAn(a);
       const p = paceOf(a.sport, an.avgSpeed);
@@ -1360,6 +1446,8 @@ function renderList() {
   }
   view.innerHTML = html;
   view.querySelectorAll('.chip').forEach(b => b.onclick = () => { state.filter = b.dataset.f; renderList(); });
+  document.getElementById('f-year').onchange = e => { state.year = e.target.value ? +e.target.value : null; state.month = null; renderList(); };
+  document.getElementById('f-month').onchange = e => { state.month = e.target.value === '' ? null : +e.target.value; renderList(); };
 }
 
 function statsBox(inner) {
@@ -1401,7 +1489,9 @@ function renderActivity(id) {
   </div><div class="confirm" id="del-box">${a.example ? '' : '<button class="btn small danger" id="del">Supprimer</button>'}</div></div>
   ${statsBox(stats)}`;
   if (an.hasGps) html += `<div class="map-wrap" id="map"><span class="map-note">Chargement du fond de carte…</span></div>`;
-  html += `<section class="panel"><div class="row" style="margin-bottom:6px"><h2>Analyse</h2><span class="spacer"></span>${canDistX ? `<div class="seg" role="group" aria-label="Axe horizontal"><button data-x="dist" aria-pressed="${xMode === 'dist'}">Distance</button><button data-x="time" aria-pressed="${xMode === 'time'}">Temps</button></div>` : ''}</div>
+  const noStream = !a.s.t.length;
+  if (noStream) html += `<section class="panel"><p class="muted" style="margin:0">Séance sans tracé : seul son résumé (durée, distance, FC) a été repris de Strava, faute de fichier lisible dans l’archive.</p></section>`;
+  else html += `<section class="panel"><div class="row" style="margin-bottom:6px"><h2>Analyse</h2><span class="spacer"></span>${canDistX ? `<div class="seg" role="group" aria-label="Axe horizontal"><button data-x="dist" aria-pressed="${xMode === 'dist'}">Distance</button><button data-x="time" aria-pressed="${xMode === 'time'}">Temps</button></div>` : ''}</div>
     <div class="readout" id="readout"><span>Survolez ou touchez un graphique pour lire les valeurs.</span></div>
     <div class="charts" id="charts"></div></section>`;
   html += `<div class="grid2" id="lower"></div>`;
@@ -1421,6 +1511,7 @@ function renderActivity(id) {
     };
   };
   view.querySelectorAll('.seg button[data-x]').forEach(b => b.onclick = () => { state.xMode = b.dataset.x; renderActivity(id); });
+  if (noStream) return;
 
   // charts
   const s = a.s;
@@ -1531,7 +1622,7 @@ function renderActivity(id) {
     const p10 = state.settings.ref10k / 10;
     const b = PACE_ZONES.map(z => z.f * p10); // Z6|Z5, Z5|Z4, Z4|Z3, Z3|Z2, Z2|Z1
     const ranges = [`> ${fmtPaceSec(b[4])}`, `${fmtPaceSec(b[3])}–${fmtPaceSec(b[4])}`, `${fmtPaceSec(b[2])}–${fmtPaceSec(b[3])}`, `${fmtPaceSec(b[1])}–${fmtPaceSec(b[2])}`, `${fmtPaceSec(b[0])}–${fmtPaceSec(b[1])}`, `< ${fmtPaceSec(b[0])}`];
-    const pz = ['var(--z1)', 'var(--z2)', 'var(--z3)', 'var(--z4)', 'var(--z5)', 'var(--hr)'];
+    const pz = ['var(--z1)', 'var(--z2)', 'var(--z3)', 'var(--z4)', 'var(--z5)', 'var(--z6)'];
     const maxZ = Math.max(...an.paceZones) || 1;
     low += `<section class="panel"><h2>Distribution de l'allure</h2><div class="zones">` + [5, 4, 3, 2, 1, 0].map(k => `
       <div class="zone"><span class="zn">Z${k + 1}</span><div><div class="bar"><i style="width:${(an.paceZones[k] / maxZ * 100).toFixed(1)}%;background:${pz[k]}"></i></div><span class="range">${PACE_ZONE_NAMES[k]} · ${ranges[k]} /km</span></div><span class="r">${fmtDur(an.paceZones[k])}</span><span class="r muted">${Math.round(an.paceZones[k] / total * 100)} %</span></div>`).join('') +
@@ -1608,20 +1699,71 @@ function effortRanks() {
   return out;
 }
 
+const OFFICIAL = [{ d: 5000, label: '5 km' }, { d: 10000, label: '10 km' }, { d: 21097.5, label: 'Semi-marathon' }, { d: 42195, label: 'Marathon' }];
+function parseDur(txt) {
+  const p = String(txt || '').trim().replace(/[hH]/g, ':').replace(/['’]/g, ':').replace(/["”]/g, '').split(':').filter(x => x !== '').map(Number);
+  if (!p.length || p.some(x => !isFinite(x) || x < 0)) return null;
+  const sec = p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0];
+  return sec > 0 ? sec : null;
+}
+const longDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 function renderRecords() {
   setTab('records');
   const ranks = effortRanks();
-  let html = exampleBanner() + `<h1>Records en course</h1><p class="muted prose" style="margin:0">Meilleurs temps sur chaque distance, mesurés à l'intérieur de vos sorties (pas seulement les courses officielles).</p>`;
-  if (!Object.keys(ranks).length) html += `<div class="panel empty">Importez des séances de course avec distance pour voir vos records.</div>`;
-  else {
-    html += `<section class="panel"><div class="tbl-wrap"><table><thead><tr><th>Distance</th><th class="r">Record</th><th class="r">Allure</th><th>Séance</th><th class="r">2e</th><th class="r">3e</th></tr></thead><tbody>`;
-    for (const e of EFFORTS) {
-      const l = ranks[e.d]; if (!l) continue;
-      html += `<tr><td><strong>${e.label}</strong></td><td class="r"><strong>${fmtDur(l[0].time)}</strong></td><td class="r">${fmtPaceSec(l[0].time / e.d * 1000)} /km</td><td><a href="#${l[0].id}">${esc(l[0].name)}</a> <span class="muted">${dayMonth.format(l[0].start)}</span></td><td class="r">${l[1] ? fmtDur(l[1].time) : '–'}</td><td class="r">${l[2] ? fmtDur(l[2].time) : '–'}</td></tr>`;
+  const off = state.settings.official || {};
+  const editing = !!state.editOfficial;
+  let html = exampleBanner() + `<h1>Records en course</h1>`;
+  // official race results, typed by the user
+  html += `<section class="panel marked"><div class="row" style="margin-bottom:10px"><h2>Records officiels</h2><span class="spacer"></span>${editing ? '' : '<button class="btn small" id="off-edit" type="button">Modifier</button>'}</div>`;
+  if (editing) {
+    html += `<form id="off-form"><div class="tbl-wrap"><table class="edit"><thead><tr><th>Distance</th><th>Temps</th><th>Date</th><th>Course</th></tr></thead><tbody>`;
+    for (const e of OFFICIAL) {
+      const o = off[e.d] || {};
+      html += `<tr><td><strong>${e.label}</strong></td>
+        <td><input class="num" name="t${e.d}" value="${o.time ? fmtDur(o.time) : ''}" placeholder="${e.d >= 21000 ? 'h:mm:ss' : 'mm:ss'}" inputmode="numeric" aria-label="Temps ${e.label}" style="width:96px"></td>
+        <td><input type="date" name="d${e.d}" value="${o.date || ''}" aria-label="Date ${e.label}"></td>
+        <td><input name="r${e.d}" value="${esc(o.race || '')}" placeholder="Nom de la course" aria-label="Course ${e.label}" style="min-width:160px;width:100%"></td></tr>`;
     }
-    html += `</tbody></table></div></section>`;
+    html += `</tbody></table></div><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Enregistrer</button><button class="btn" type="button" id="off-cancel">Annuler</button>
+      <label class="muted" style="font-size:13px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="off-ref" checked> Utiliser le 10 km pour les zones d’allure</label></div></form>`;
+  } else {
+    html += `<div class="tbl-wrap"><table><thead><tr><th>Distance</th><th class="r">Temps</th><th class="r">Allure</th><th>Date</th><th>Course</th></tr></thead><tbody>`;
+    for (const e of OFFICIAL) {
+      const o = off[e.d];
+      html += o && o.time ? `<tr><td><strong>${e.label}</strong></td><td class="r"><strong>${fmtDur(o.time)}</strong></td><td class="r">${fmtPaceSec(o.time / e.d * 1000)} /km</td><td>${o.date ? longDate.format(new Date(o.date + 'T12:00')) : '–'}</td><td>${o.race ? esc(o.race) : '–'}</td></tr>`
+        : `<tr><td><strong>${e.label}</strong></td><td class="r muted">–</td><td class="r muted">–</td><td class="muted">–</td><td class="muted">–</td></tr>`;
+    }
+    html += `</tbody></table></div>`;
+    if (!OFFICIAL.some(e => off[e.d]?.time)) html += `<p class="muted" style="margin:10px 0 0;font-size:13px">Ajoutez vos temps de course avec « Modifier ».</p>`;
   }
+  html += `</section>`;
+  // efforts measured inside activities
+  html += `<section class="panel"><h2>Meilleurs efforts mesurés</h2><p class="muted" style="margin:-4px 0 12px;font-size:13.5px">Meilleurs temps sur chaque distance à l’intérieur de vos sorties enregistrées, sauts GPS exclus.</p><div class="tbl-wrap"><table><thead><tr><th>Distance</th><th class="r">Record</th><th class="r">Allure</th><th>Séance</th><th class="r">2e</th><th class="r">3e</th></tr></thead><tbody>`;
+  for (const e of EFFORTS) {
+    const l = ranks[e.d];
+    if (!l) { html += `<tr><td><strong>${e.label}</strong></td><td class="r muted">–</td><td class="r muted">–</td><td class="muted">Pas encore de sortie aussi longue</td><td class="r">–</td><td class="r">–</td></tr>`; continue; }
+    html += `<tr><td><strong>${e.label}</strong></td><td class="r"><strong>${fmtDur(l[0].time)}</strong></td><td class="r">${fmtPaceSec(l[0].time / e.d * 1000)} /km</td><td><a href="#${l[0].id}">${esc(l[0].name)}</a> <span class="muted">${longDate.format(l[0].start)}</span></td><td class="r">${l[1] ? fmtDur(l[1].time) : '–'}</td><td class="r">${l[2] ? fmtDur(l[2].time) : '–'}</td></tr>`;
+  }
+  html += `</tbody></table></div></section>`;
   view.innerHTML = html;
+  const ed = document.getElementById('off-edit'); if (ed) ed.onclick = () => { state.editOfficial = true; renderRecords(); };
+  const cancel = document.getElementById('off-cancel'); if (cancel) cancel.onclick = () => { state.editOfficial = false; renderRecords(); };
+  const form = document.getElementById('off-form');
+  if (form) form.onsubmit = async ev => {
+    ev.preventDefault();
+    const fd = new FormData(form), next = {};
+    for (const e of OFFICIAL) {
+      const raw = String(fd.get('t' + e.d) || '').trim();
+      const time = raw ? parseDur(raw) : null;
+      if (raw && !time) { toast(`Temps du ${e.label} illisible : écrivez par exemple ${e.d >= 21000 ? '1:44:30' : '47:45'}.`, 5000); return; }
+      if (time) next[e.d] = { time, date: String(fd.get('d' + e.d) || ''), race: String(fd.get('r' + e.d) || '').trim() };
+    }
+    const st = { ...state.settings, official: next, updatedAt: Date.now() };
+    if (document.getElementById('off-ref')?.checked && next[10000]) st.ref10k = next[10000].time;
+    state.settings = st; state.editOfficial = false; state.cache.clear();
+    await DB.setKV('settings', st); Sync.run();
+    toast('Records officiels enregistrés.', 2500); renderRecords();
+  };
 }
 
 function fitnessSeries() {
@@ -1706,7 +1848,7 @@ function renderFitness() {
   const weeks = []; for (let k = 11; k >= 0; k--) weeks.push(weekStart(ws0 - k * 7 * 86400000 + 3600000 * 12));
   const bySport = weeks.map(w => { const o = {}; for (const a of state.acts) if (weekStart(a.start) === w) o[a.sport] = (o[a.sport] || 0) + getAn(a).moving / 3600; return o; });
   const sportsPresent = Object.keys(SPORTS).filter(s => bySport.some(o => o[s]));
-  const colors = { run: 'var(--accent)', swim: 'var(--z2)', hike: 'var(--ele)', surf: 'var(--good)', ride: 'var(--warn)', walk: 'var(--z1)', other: 'var(--muted)' };
+  const colors = { run: 'var(--accent)', swim: 'var(--mark-ink)', hike: 'var(--ele)', surf: 'var(--hot)', ride: 'var(--warn)', walk: 'var(--z1)', other: 'var(--muted)' };
   const W2 = Math.max(280, wh.clientWidth), H2 = 180, ML2 = 36, MB2 = 22, MT2 = 8;
   const maxH = Math.max(1, ...bySport.map(o => Object.values(o).reduce((x, y) => x + y, 0)));
   const ticks = niceTicks(0, maxH, 3);
@@ -1742,9 +1884,15 @@ function renderSettings() {
   <section class="panel prose"><h2>Compte et synchro</h2><div id="acct"></div></section>
   <section class="panel prose"><h2>Vos données</h2>
     <p>${state.examples ? 'Aucune séance importée pour l’instant.' : `${state.acts.length} séance${state.acts.length > 1 ? 's' : ''} enregistrée${state.acts.length > 1 ? 's' : ''} dans ce navigateur.`} ${Sync.user ? 'Elles sont aussi enregistrées dans votre compte, visibles de vous seul.' : 'Tout reste sur cet appareil : rien n’est envoyé sur un serveur.'}${storageNote()}</p>
-    <p>Formats acceptés : .FIT (Garmin, Suunto, Coros, Polar, Wahoo), .GPX, .TCX, et les archives .zip ou .gz qui les contiennent.</p>
+    <p>Formats acceptés : .FIT (Garmin, Suunto, Coros, Polar, Wahoo), .GPX, .TCX, et les archives .zip ou .gz qui les contiennent. Pour Strava, importez l’archive complète (export_….zip) : les séances sans fichier y sont reprises à partir de leur résumé.</p>
+    <div id="last-import"></div>
     ${state.examples ? '' : '<div class="confirm" id="wipe-box"><button class="btn danger" id="wipe">Tout effacer</button></div>'}
   </section>`;
+  DB.getKV('lastImport').then(li => {
+    const box = document.getElementById('last-import'); if (!li || !box) return;
+    box.innerHTML = `<p class="muted">Dernier import, le ${new Date(li.at).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} : ${li.added} ajoutée${li.added > 1 ? 's' : ''}${li.summaries ? ` (dont ${li.summaries} sans tracé)` : ''}, ${li.dup} déjà présente${li.dup > 1 ? 's' : ''}, ${li.nErrors} non lue${li.nErrors > 1 ? 's' : ''}.</p>` +
+      (li.errors.length ? `<details><summary>Fichiers non lus</summary><ul style="font-size:13px">${li.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul></details>` : '');
+  }).catch(() => {});
   document.getElementById('set-form').onsubmit = async ev => {
     ev.preventDefault();
     const hrMax = +document.getElementById('s-max').value, hrRest = +document.getElementById('s-rest').value;
